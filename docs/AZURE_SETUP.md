@@ -3,7 +3,8 @@
 ## Existing deployment
 
 For [routine infrastructure changes](DEPLOYMENT.md#maintain-the-infrastructure),
-Terraform reuses `deployment_principal_id`. You don't need to run Korrigan.
+reuse the workflow identity's object ID as `deployment_principal_id`. You
+don't need to run Korrigan if you've saved the ID in `terraform.tfvars`.
 
 To inspect the workflow identity or [OIDC subject](#configure-the-github-oidc-subject),
 sign in to Korrigan and use the IDs for the `Delta Board` project and its
@@ -158,7 +159,8 @@ with `$before | gh api --method PUT $endpoint --input -` and stop.
 
 ### Provision the app and configure DNS
 
-For a new installation, set the workflow object ID in the current session.
+Terraform requires the workflow object ID for both the `-AppOnly` and full
+plans. Set it in the current session and keep it set through both steps.
 An existing `infra/terraform/terraform.tfvars` takes precedence, so check that
 it doesn't override the ID. Use `-AppOnly` only for the first provisioning
 step, before DNS records exist. Expect Terraform to create `rg-delta-board`

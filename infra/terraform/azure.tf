@@ -42,26 +42,23 @@ resource "azurerm_container_app" "board" {
   revision_mode                = "Single"
   max_inactive_revisions       = 100
 
-  dynamic "identity" {
-    for_each = local.deploy ? [1] : []
-    content {
-      type = "SystemAssigned"
-    }
+  # Keep workflow ID validation in the -AppOnly plan, which excludes role assignments.
+  depends_on = [var.deployment_principal_id]
+
+  identity {
+    type = "SystemAssigned"
   }
 
-  dynamic "registry" {
-    for_each = local.deploy ? [1] : []
-    content {
-      server   = "${local.registry_name}.azurecr.io"
-      identity = "system"
-    }
+  registry {
+    server   = "${local.registry_name}.azurecr.io"
+    identity = "system"
   }
 
   ingress {
     external_enabled           = true
     allow_insecure_connections = false
     target_port                = 8080
-    transport                  = local.deploy ? "http" : "auto"
+    transport                  = "http"
 
     traffic_weight {
       latest_revision = true
@@ -80,22 +77,16 @@ resource "azurerm_container_app" "board" {
       cpu    = 0.5
       memory = "1Gi"
 
-      dynamic "startup_probe" {
-        for_each = local.deploy ? [1] : []
-        content {
-          transport = "HTTP"
-          port      = 8080
-          path      = "/health"
-        }
+      startup_probe {
+        transport = "HTTP"
+        port      = 8080
+        path      = "/health"
       }
 
-      dynamic "readiness_probe" {
-        for_each = local.deploy ? [1] : []
-        content {
-          transport = "HTTP"
-          port      = 8080
-          path      = "/health"
-        }
+      readiness_probe {
+        transport = "HTTP"
+        port      = 8080
+        path      = "/health"
       }
     }
   }

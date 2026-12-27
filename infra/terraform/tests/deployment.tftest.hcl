@@ -42,28 +42,35 @@ run "start_before_registry_grants_and_dns" {
   assert {
     condition = (
       startswith(azurerm_container_app.board.template[0].container[0].image, "ghcr.io/yoannchaudet/delta-board:") &&
-      azurerm_container_app.board.identity[0].type == "SystemAssigned"
+      azurerm_container_app.board.identity[0].type == "SystemAssigned" &&
+      one(azurerm_container_app.board.registry).server == "acrmavensoulstudiowus2.azurecr.io" &&
+      one(azurerm_container_app.board.registry).identity == "system"
     )
     error_message = "The app must start from the public release and create its pull identity before ACR grants exist."
-  }
-}
-
-run "adopt_without_changing_access" {
-  command = plan
-  variables {
-    deployment_principal_id = null
   }
 
   assert {
     condition = (
-      length(azurerm_role_assignment.deploy) == 0 &&
-      length(azurerm_role_assignment.repository) == 0 &&
-      length(azurerm_container_app.board.registry) == 0 &&
-      length(azurerm_container_app.board.identity) == 0 &&
-      azurerm_container_app.board.ingress[0].transport == "auto"
+      azurerm_container_app.board.ingress[0].transport == "http" &&
+      azurerm_container_app.board.template[0].container[0].startup_probe[0].path == "/health" &&
+      azurerm_container_app.board.template[0].container[0].readiness_probe[0].path == "/health"
     )
-    error_message = "The import phase must not switch ingress or configure deployment access."
+    error_message = "The initial app must use HTTP ingress and both health probes."
   }
+}
+
+run "reject_invalid_deployment_principal_before_bootstrap" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_container_app.board]
+  }
+
+  variables {
+    deployment_principal_id = "not-a-uuid"
+  }
+
+  expect_failures = [var.deployment_principal_id]
 }
 
 run "deploy_with_repository_scoped_access" {
@@ -80,9 +87,10 @@ run "deploy_with_repository_scoped_access" {
 
   assert {
     condition = (
-      azurerm_role_definition.deploy[0].scope == azurerm_resource_group.workload.id &&
-      azurerm_role_assignment.deploy[0].scope == azurerm_container_app.board.id &&
-      azurerm_role_assignment.deploy[0].principal_id == var.deployment_principal_id &&
+      azurerm_role_definition.deploy.scope == azurerm_resource_group.workload.id &&
+      azurerm_role_assignment.deploy.scope == azurerm_container_app.board.id &&
+      azurerm_role_assignment.deploy.role_definition_id == azurerm_role_definition.deploy.role_definition_resource_id &&
+      azurerm_role_assignment.deploy.principal_id == var.deployment_principal_id &&
       azurerm_role_assignment.repository["Container Registry Repository Writer"].principal_id == var.deployment_principal_id &&
       azurerm_role_assignment.repository["Container Registry Repository Reader"].principal_id == azurerm_container_app.board.identity[0].principal_id &&
       length(azurerm_role_assignment.repository) == 2 &&
