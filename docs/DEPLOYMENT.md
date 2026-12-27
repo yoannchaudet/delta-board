@@ -7,7 +7,7 @@ workflow doesn't use Azure.
 
 ## Bootstrap the state backend
 
-Use PowerShell 7.4 or later, Azure CLI with Bicep, and Terraform 1.10 or later
+Use PowerShell 7.4 or later, Azure CLI with Bicep, and Terraform 1.11 or later
 in the 1.x series. Run these commands from the repository root as an Entra user
 with subscription deployment, resource management, custom role, and role
 assignment permissions. Register `Microsoft.Storage`, `Microsoft.App`,
