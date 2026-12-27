@@ -33,5 +33,13 @@ node_modules/
 playwright-report/
 test-results/
 
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
 # Claude Code local settings
 .claude/settings.local.json
