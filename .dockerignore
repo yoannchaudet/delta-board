@@ -1,6 +1,12 @@
 .git
 .github
 .claude
+infra
+scripts
+*.tfstate*
+*.tfvars*
+*.tfplan
+.terraform
 docs
 tests
 node_modules

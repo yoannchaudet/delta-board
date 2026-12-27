@@ -1,0 +1,138 @@
+name: Deploy Delta Board
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      verify_identity:
+        description: Test Korrigan federation only, without deploying
+        type: boolean
+        default: true
+      rollback_sha:
+        description: Full commit SHA expected in the previous ACR image (leave empty to deploy main)
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: delta-board-hosted
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.verify_identity
+    runs-on: ubuntu-latest
+    environment: hosted
+    permissions:
+      id-token: write
+    steps:
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+  tests:
+    if: github.ref == 'refs/heads/main' && !inputs.verify_identity && !inputs.rollback_sha
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      save_image: ${{ vars.DELTA_BOARD_DEPLOY == 'true' }}
+
+  deploy:
+    needs: tests
+    if: >-
+      !cancelled() && !inputs.verify_identity && github.ref == 'refs/heads/main' && vars.DELTA_BOARD_DEPLOY == 'true' &&
+      (needs.tests.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.rollback_sha && needs.tests.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: hosted
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: acrmavensoulstudiowus2.azurecr.io
+      EXPECTED_SHA: ${{ inputs.rollback_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reject stale reruns and invalid rollback targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: '!inputs.rollback_sha'
+        with:
+          name: delta-board-${{ github.sha }}
+          path: ${{ runner.temp }}/image
+
+      - name: Load the tested image
+        if: '!inputs.rollback_sha'
+        run: docker load -i "$RUNNER_TEMP/image/image.tar"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.rollback_sha
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        if: inputs.rollback_sha
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify the previous image before rollback
+        if: inputs.rollback_sha
+        shell: bash
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/rollback-docker
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        run: |
+          az account get-access-token --resource https://containerregistry.azure.net --output json |
+            jq -ej '.accessToken' |
+            curl -fsS "https://$REGISTRY/oauth2/exchange" \
+              --data "grant_type=access_token&service=$REGISTRY&tenant=$AZURE_TENANT_ID" \
+              --data-urlencode access_token@- |
+            jq -er '.refresh_token' |
+            docker login "$REGISTRY" --username 00000000-0000-0000-0000-000000000000 --password-stdin
+          trap 'docker logout "$REGISTRY"' EXIT
+          docker pull --platform linux/amd64 "$REGISTRY/delta-board:previous"
+          docker tag "$REGISTRY/delta-board:previous" "delta-board:$EXPECTED_SHA"
+          bash scripts/test-image.sh "delta-board:$EXPECTED_SHA" "$EXPECTED_SHA"
+
+      - name: Deploy by digest and preview retention
+        id: deploy
+        uses: yoannchaudet/korrigan-deploy-action@8c03c421a4e851b88c7353f65c5efbad06b3340b # v1.0.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          image: delta-board:${{ env.EXPECTED_SHA }}
+          registry: ${{ env.REGISTRY }}
+          repository: delta-board
+          resource-group: rg-delta-board
+          container-app: delta-board
+          container-name: delta-board
+          keep-images: '5'
+          cleanup-dry-run: 'true'
+
+      - name: Record rollback information
+        env:
+          PREVIOUS: ${{ steps.deploy.outputs.previous-digest }}
+        run: echo "Commit $EXPECTED_SHA; previous digest ${PREVIOUS:-unavailable}." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify public HTTPS and WebSockets
+        run: node scripts/smoke.mjs https://delta-board.mavensoul.studio "$EXPECTED_SHA"

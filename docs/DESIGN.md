@@ -75,12 +75,21 @@ A GitHub Actions workflow (`.github/workflows/release.yml`) publishes container 
 
 ### Azure Container Apps
 
-When deploying to Azure Container Apps:
+The [hosted deployment](DEPLOYMENT.md) uses a single active revision with zero to
+one replica. `BoardHub` tracks participants in memory. Session affinity pins one
+browser, not all participants on a board, so multiple replicas would split boards.
+Clients reconnect after a revision change and sync with peers.
 
-- Set ingress transport to **HTTP** (HTTP/1.1) — `auto` and `http2` break WebSocket upgrades
-- Set target port to **8080** to match the container's default listening port
-- The app implements ping/pong keepalives (30s interval) which prevents Azure's 240s idle timeout from disconnecting WebSocket clients
-- Enable sticky sessions if scaling to multiple replicas
+Azure terminates TLS and forwards HTTP/1.1 traffic to port `8080` for WebSocket
+upgrades. Startup and readiness probes use `/health`. The client sends `ping`
+after 10 seconds of inactivity. A smoke test checks the public version, two
+participants on the same board, and `pong` after Azure reports readiness.
+
+Terraform owns the app configuration except the running image. The deployment
+workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a
+distinct service worker cache per commit. Korrigan publishes the tested image
+to Azure Container Registry and selects it by digest. Neither the workflow
+identity nor the app's pull identity needs access to Terraform state.
 
 ## Version Display
 

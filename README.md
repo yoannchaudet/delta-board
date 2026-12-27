@@ -122,6 +122,15 @@ GitHub Actions runs on every push to `main` and on pull requests:
 - Build the .NET server
 - Run .NET server tests (xUnit)
 - Run JavaScript client tests (Vitest)
+- Run browser tests and check the `linux/amd64` container over HTTP and WebSockets
+
+## Hosted deployment
+
+After [Azure setup and adoption](docs/DEPLOYMENT.md), each push to `main` runs CI
+and deploys the tested image to `delta-board.mavensoul.studio` through Korrigan.
+Deployment is off until you set the repository variable `DELTA_BOARD_DEPLOY` to
+`true`. Cleanup runs in preview mode after deployment. GitHub releases remain
+independent of Azure.
 
 ## Releases
 
