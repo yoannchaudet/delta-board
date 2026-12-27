@@ -84,6 +84,7 @@ Azure terminates TLS and forwards HTTP/1.1 traffic to port `8080` for WebSocket
 upgrades. Startup and readiness probes use `/health`. The client sends `ping`
 after 10 seconds of inactivity. A smoke test checks the public version, two
 participants on the same board, and `pong` after Azure reports readiness.
+Presence updates can arrive before `pong` without extending the test timeout.
 
 Terraform owns the app configuration except the running image. The deployment
 workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a

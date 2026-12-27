@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
+import { on, once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const [origin, sha] = process.argv.slice(2);
@@ -36,10 +36,12 @@ const clients = [];
 const signal = AbortSignal.timeout(15000);
 
 async function receive(socket, type) {
-    const [event] = await once(socket, 'message', { signal });
-    const message = JSON.parse(event.data);
-    assert.equal(message.type, type);
-    return message;
+    for await (const [event] of on(socket, 'message', { signal })) {
+        const message = JSON.parse(event.data);
+        if (type === 'pong' && message.type === 'participantsUpdate') continue;
+        assert.equal(message.type, type);
+        return message;
+    }
 }
 
 async function join(clientId) {
