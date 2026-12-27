@@ -45,11 +45,26 @@ the ACR tags before resuming deployments.
 
 ## Manage image retention
 
-The workflow has `Container Registry Repository Writer` and the app has
-`Container Registry Repository Reader`, both scoped to `delta-board`.
-Korrigan previews a five-image retention policy that includes `current` and
-`previous`. It doesn't delete tags or images. Before enabling deletion, review
-the previews and rehearse rollback.
+Korrigan targets five images in `acrmavensoulstudiowus2.azurecr.io/delta-board`.
+With distinct `current` and `previous` digests, it keeps both plus the three
+newest eligible untagged images. After promotion, cleanup removes the temporary
+`candidate` tag and deletes older eligible images. It skips active revisions,
+tagged or locked images, and manifests that image indexes reference. The
+repository can therefore contain more than five images. Tag any older image
+you need to keep. Cleanup doesn't affect GHCR releases or the bootstrap image.
+
+Pushes to `main` run cleanup automatically before the public smoke test.
+Check the run summary for the deletion count and the logs for warnings.
+A cleanup warning doesn't fail the deployment.
+
+Manual deployments and rollbacks preview cleanup. They still deploy and
+update tags. Check the logs for `Would remove` and `Would delete` messages.
+To preview cleanup on pushes too, set `cleanup-dry-run: 'true'` in the
+[deployment workflow](../.github/workflows/deploy.yml).
+
+To rehearse rollback, pause pushes and get approval. [Roll back](#recover-from-a-failed-deployment),
+then restore the original image using its commit SHA as the new `rollback_sha`.
+Verify both public checks and confirm that the digests swap back.
 
 ## Maintain the infrastructure
 
