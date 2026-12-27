@@ -1,10 +1,9 @@
 mock_provider "azurerm" {
   override_during = plan
 
-  mock_data "azurerm_resource_group" {
+  mock_resource "azurerm_resource_group" {
     defaults = {
-      id       = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board"
-      location = "westus2"
+      id = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board"
     }
   }
 
@@ -15,45 +14,38 @@ mock_provider "azurerm" {
   }
 }
 
-override_resource {
-  target          = azurerm_log_analytics_workspace.logs
-  override_during = plan
-  values = {
-    id = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board/providers/Microsoft.OperationalInsights/workspaces/workspace-eltaoardqxye"
-  }
-}
-
-override_resource {
-  target          = azurerm_container_app_environment.host
-  override_during = plan
-  values = {
-    id = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board/providers/Microsoft.App/managedEnvironments/delta-board"
-  }
-}
-
-override_resource {
-  target          = azurerm_container_app.board
-  override_during = plan
-  values = {
-    id       = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board/providers/Microsoft.App/containerApps/delta-board"
-    identity = { principal_id = "22222222-2222-2222-2222-222222222222" }
-  }
-}
-
-override_resource {
-  target = azurerm_container_app_custom_domain.board
-}
-
-override_resource {
-  target = azurerm_container_app_environment_managed_certificate.board
-}
-
 mock_provider "azurerm" {
   alias = "registry"
 }
 
 variables {
   registry_subscription_id = "44444444-4444-4444-4444-444444444444"
+  deployment_principal_id  = "55555555-5555-5555-5555-555555555555"
+}
+
+run "start_before_registry_grants_and_dns" {
+  command = plan
+
+  plan_options {
+    target = [azurerm_container_app.board]
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.board.resource_group_name == azurerm_resource_group.workload.name &&
+      azurerm_container_app_environment.host.resource_group_name == azurerm_resource_group.workload.name &&
+      azurerm_log_analytics_workspace.logs.resource_group_name == azurerm_resource_group.workload.name
+    )
+    error_message = "The initial app plan must include the workload group, environment, and logs together."
+  }
+
+  assert {
+    condition = (
+      startswith(azurerm_container_app.board.template[0].container[0].image, "ghcr.io/yoannchaudet/delta-board:") &&
+      azurerm_container_app.board.identity[0].type == "SystemAssigned"
+    )
+    error_message = "The app must start from the public release and create its pull identity before ACR grants exist."
+  }
 }
 
 run "adopt_without_changing_access" {
@@ -76,12 +68,19 @@ run "adopt_without_changing_access" {
 
 run "deploy_with_repository_scoped_access" {
   command = plan
-  variables {
-    deployment_principal_id = "55555555-5555-5555-5555-555555555555"
+
+  override_resource {
+    target          = azurerm_container_app.board
+    override_during = plan
+    values = {
+      id       = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-delta-board/providers/Microsoft.App/containerApps/delta-board"
+      identity = { principal_id = "22222222-2222-2222-2222-222222222222" }
+    }
   }
 
   assert {
     condition = (
+      azurerm_role_definition.deploy[0].scope == azurerm_resource_group.workload.id &&
       azurerm_role_assignment.deploy[0].scope == azurerm_container_app.board.id &&
       azurerm_role_assignment.deploy[0].principal_id == var.deployment_principal_id &&
       azurerm_role_assignment.repository["Container Registry Repository Writer"].principal_id == var.deployment_principal_id &&
