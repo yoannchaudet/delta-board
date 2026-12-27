@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -125,7 +126,34 @@ public class IntegrationTests : IClassFixture<WebApplicationFactory<Program>>
 
         // Assert
         var content = await response.Content.ReadAsStringAsync();
-        Assert.DoesNotContain("{{VERSION}}", content);
+        Assert.DoesNotContain("{{FOOTER}}", content);
+        Assert.Contains("class=\"app-version\"", content);
+        Assert.DoesNotContain("class=\"revision\"", content);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/board/test-board-123")]
+    public async Task HtmlRoutes_ShowLinkedShortCommitAndBuildTimeInsteadOfVersion(string path)
+    {
+        const string commit = "0123456789abcdef0123456789abcdef01234567";
+        const string buildTime = "2026-12-27 22:58 UTC";
+        using var factory = _factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Build:Commit", commit)
+            .UseSetting("Build:Time", buildTime));
+        using var client = factory.CreateClient();
+
+        var html = await client.GetStringAsync(path);
+
+        Assert.Contains("<details class=\"attribution\">", html);
+        Assert.Contains("<summary>&copy; 2026 Maven Soul Studio</summary>", html);
+        Assert.Contains($"href=\"https://github.com/yoannchaudet/delta-board/commit/{commit}\"", html);
+        Assert.Contains(">0123456</a>", html);
+        Assert.Contains("aria-label=\"Build time\"", html);
+        Assert.Contains(buildTime, html);
+        Assert.DoesNotContain("class=\"app-version\"", html);
+        using var defaultClient = _factory.CreateClient();
+        Assert.Equal(await defaultClient.GetStringAsync("/sw.js"), await client.GetStringAsync("/sw.js"));
     }
 
     [Fact]

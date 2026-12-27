@@ -106,7 +106,17 @@ Terraform state.
 
 ## Version Display
 
-The release Git tag (e.g. `v1.0.0`) is passed as a Docker build arg (`VERSION`) and baked into the assembly's `InformationalVersion`. At startup, `Program.cs` reads this version and replaces a `{{VERSION}}` placeholder in `index.html` before serving it. The version is displayed in the footer with low-contrast styling. Local dev builds show `0.0.0-dev`.
+For hosted builds, CI passes `COMMIT_SHA` and `BUILD_TIME` to Docker. The image
+provides these values as `Build:Commit` and `Build:Time`. At startup, `Program.cs`
+renders the first seven characters of the SHA as a link to the full commit on
+GitHub, followed by the UTC build time (for example, `2026-12-27 22:58 UTC`).
+On all screen sizes, a native `<details>` element shows only the copyright
+until you expand it. The studio, code, and license links and build details
+open above the copyright without moving the disclosure control.
+
+Without a commit, the footer shows the assembly's `InformationalVersion`.
+Release images use the Git tag without the `v` prefix as the `VERSION` build
+argument. Local builds default to `0.0.0-dev`.
 
 ## Progressive Web App (Offline Support)
 
@@ -120,7 +130,9 @@ Delta Board is a PWA that can be installed and used offline. The service worker 
 
 ### Cache Versioning
 
-The service worker template (`sw.js`) contains a `{{VERSION}}` placeholder that is replaced at startup by `Program.cs`, using the same mechanism as `index.html`. Each deployment produces a uniquely named cache (`deltaboard-v{version}`). On activation, old caches are deleted.
+At startup, `Program.cs` replaces `{{VERSION}}` in `sw.js` with the full assembly
+version, regardless of what the footer shows. Each deployment produces a uniquely
+named cache (`deltaboard-v{version}`). On activation, old caches are deleted.
 
 The `/sw.js` route is served with `Cache-Control: no-cache` so the browser always revalidates, detecting new versions via byte comparison.
 

@@ -90,6 +90,71 @@ header {
     font-family: var(--font-family-mono);
 }
 
+footer:has(.attribution) {
+    padding: var(--space-lg) var(--space-lg) var(--space-2xs);
+    text-align: right;
+    font: 0.72rem/1.4 ui-monospace, monospace;
+    color: #426c5a;
+}
+
+[data-theme="dark"] footer:has(.attribution) {
+    color: #f3f0e7a6;
+}
+
+.attribution {
+    position: relative;
+}
+
+.attribution summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    width: fit-content;
+    margin-left: auto;
+    min-height: 2.5rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.attribution summary::-webkit-details-marker {
+    display: none;
+}
+
+.attribution summary::after {
+    content: "";
+    width: 0.5em;
+    height: 0.5em;
+    border-top: 1.5px solid;
+    border-right: 1.5px solid;
+    transform: rotate(-45deg);
+}
+
+.attribution[open] summary::after {
+    transform: rotate(135deg);
+}
+
+.attribution-details {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    max-width: 100%;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-surface);
+    line-height: 2.2;
+}
+
+.revision svg {
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.18em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
 .header-actions {
     display: flex;
     align-items: center;

@@ -222,7 +222,7 @@ footer {
 }
 
 footer a {
-    color: var(--color-text-light);
+    color: inherit;
     text-decoration: underline;
 }
 

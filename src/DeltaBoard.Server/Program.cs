@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Encodings.Web;
 using DeltaBoard.Server;
 using Serilog;
 
@@ -36,11 +37,10 @@ static void RunApp(string[] args)
     // Serve static files from wwwroot
     app.UseStaticFiles();
 
-    // Read assembly version and prepare index.html + sw.js with version stamp
     var version = Assembly.GetExecutingAssembly()
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown version";
     var indexHtml = File.ReadAllText(Path.Combine(app.Environment.WebRootPath, "index.html"))
-        .Replace("{{VERSION}}", version);
+        .Replace("{{FOOTER}}", RenderFooter(app.Configuration, version));
     var swJs = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sw.js"))
         .Replace("{{VERSION}}", version);
 
@@ -98,6 +98,45 @@ static void RunApp(string[] args)
 
     // Run
     app.Run();
+}
+
+static string RenderFooter(IConfiguration configuration, string version)
+{
+    const string code = """<a href="https://github.com/yoannchaudet/delta-board" target="_blank" rel="noopener">Code</a>""";
+    const string license = """<a href="https://github.com/yoannchaudet/delta-board/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>""";
+
+    if (configuration["Build:Commit"] is not { Length: > 0 } commit)
+        return $"""
+            <p>&copy; 2026 <a href="https://mavensoul.studio" target="_blank" rel="noopener">Maven Soul Studio</a>.
+                {code} licensed under the {license}. <span class="app-version">&middot; {HtmlEncoder.Default.Encode(version)}</span></p>
+            """;
+
+    if (commit.Length != 40 || !commit.All(char.IsAsciiHexDigit))
+        throw new InvalidOperationException("Build:Commit must be a full Git commit SHA.");
+
+    var buildTime = configuration["Build:Time"];
+    var clock = string.IsNullOrEmpty(buildTime) ? "" : $"""
+        <span title="Build time">
+            <svg viewBox="0 0 24 24" role="img" aria-label="Build time">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+            </svg>
+            {HtmlEncoder.Default.Encode(buildTime)}
+        </span>
+        """;
+    return $"""
+        <details class="attribution">
+            <summary>&copy; 2026 Maven Soul Studio</summary>
+            <div class="attribution-details">
+                <p><a href="https://mavensoul.studio" target="_blank" rel="noopener">Studio</a> &middot; {code} &middot; {license}</p>
+                <div class="revision" role="group" aria-label="Build information">
+                    <a href="https://github.com/yoannchaudet/delta-board/commit/{commit}" target="_blank" rel="noopener"
+                       title="Commit" aria-label="View commit {commit[..7]} on GitHub">{commit[..7]}</a>
+                    {clock}
+                </div>
+            </div>
+        </details>
+        """;
 }
 
 // Make Program accessible for integration tests

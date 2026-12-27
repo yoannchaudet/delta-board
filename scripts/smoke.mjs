@@ -20,9 +20,17 @@ const deadline = Date.now() + 60000;
 for (;;) {
     try {
         await checkHttp('/health', body => assert.equal(body, 'OK'));
-        for (const path of ['/', '/sw.js']) {
-            await checkHttp(path, body => assert.ok(body.includes(version), `Expected ${version} in ${path}`));
-        }
+        await checkHttp('/', body => {
+            const commitLink = `href="https://github.com/yoannchaudet/delta-board/commit/${sha}"`;
+            if (process.env.BUILD_TIME) {
+                assert.ok(body.includes(commitLink), `Expected commit link for ${sha} in /`);
+                assert.ok(body.includes(process.env.BUILD_TIME), 'Expected build time in /');
+            } else {
+                // Rollbacks can still serve the original version-only footer.
+                assert.ok(body.includes(commitLink) || body.includes(version), `Expected commit ${sha} in /`);
+            }
+        });
+        await checkHttp('/sw.js', body => assert.ok(body.includes(version), `Expected ${version} in /sw.js`));
         break;
     } catch (error) {
         if (Date.now() >= deadline) throw error;

@@ -19,5 +19,9 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 RUN apk add --no-cache icu-data-full icu-libs gcompat tzdata
 WORKDIR /app
 COPY --from=builder /app/publish .
+ARG COMMIT_SHA
+ARG BUILD_TIME
+ENV Build__Commit=$COMMIT_SHA
+ENV Build__Time=$BUILD_TIME
 EXPOSE 8080
 ENTRYPOINT ["./DeltaBoard.Server"]
