@@ -128,9 +128,9 @@ GitHub Actions runs on every push to `main` and on pull requests:
 
 After [Azure setup and adoption](docs/DEPLOYMENT.md), each push to `main` runs CI
 and deploys the tested image to `delta-board.mavensoul.studio` through Korrigan.
-Deployment is off until you set the repository variable `DELTA_BOARD_DEPLOY` to
-`true`. Cleanup runs in preview mode after deployment. GitHub releases remain
-independent of Azure.
+The workflow uses public Azure IDs and OIDC. It needs no GitHub environment,
+configuration variables, or stored Azure credentials. Cleanup runs in preview
+mode after deployment. GitHub releases remain independent of Azure.
 
 ## Releases
 

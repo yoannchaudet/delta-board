@@ -15,6 +15,11 @@ on:
 
 permissions: {}
 
+env:
+  AZURE_CLIENT_ID: 8114418a-0b0c-4e2c-8963-6897bc193ff5
+  AZURE_TENANT_ID: 11ccf68f-43ee-4d6a-9f1c-4b5d632ad657
+  AZURE_SUBSCRIPTION_ID: 13f8ce1e-8a72-42af-9089-7b64728cb3e9
+
 concurrency:
   group: delta-board-hosted
   queue: max
@@ -24,14 +29,13 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main' && inputs.verify_identity
     runs-on: ubuntu-latest
-    environment: hosted
     permissions:
       id-token: write
     steps:
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
 
   tests:
@@ -40,17 +44,16 @@ jobs:
       contents: read
     uses: ./.github/workflows/ci.yml
     with:
-      save_image: ${{ vars.DELTA_BOARD_DEPLOY == 'true' }}
+      save_image: true
 
   deploy:
     needs: tests
     if: >-
-      !cancelled() && !inputs.verify_identity && github.ref == 'refs/heads/main' && vars.DELTA_BOARD_DEPLOY == 'true' &&
+      !cancelled() && !inputs.verify_identity && github.ref == 'refs/heads/main' &&
       (needs.tests.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && inputs.rollback_sha && needs.tests.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment: hosted
     permissions:
       contents: read
       id-token: write
@@ -90,16 +93,15 @@ jobs:
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         if: inputs.rollback_sha
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
       - name: Verify the previous image before rollback
         if: inputs.rollback_sha
         shell: bash
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/rollback-docker
-          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
         run: |
           az account get-access-token --resource https://containerregistry.azure.net --output json |
             jq -ej '.accessToken' |
@@ -117,9 +119,9 @@ jobs:
         id: deploy
         uses: yoannchaudet/korrigan-deploy-action@61d09c9f949ea155df7592035e243a1524fc6b02 # v1.0.1
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
           image: delta-board:${{ env.EXPECTED_SHA }}
           registry: ${{ env.REGISTRY }}
           repository: delta-board

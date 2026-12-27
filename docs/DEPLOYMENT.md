@@ -1,9 +1,10 @@
 # Adopt and deploy Delta Board on Azure
 
 The [deployment workflow](../.github/workflows/deploy.yml) updates an existing
-Container App. Keep the repository variable `DELTA_BOARD_DEPLOY` unset until
-the move, import, and access checks below succeed. The public GHCR release
-workflow doesn't use Azure.
+Container App on every push to `main`, including merges. If setup is incomplete,
+run `gh workflow disable deploy.yml` before merging. This also pauses push CI,
+but pull request checks and public GHCR releases run independently. Wait for
+any active deployments to finish before moving resources.
 
 ## Bootstrap the state backend
 
@@ -65,8 +66,8 @@ Terraform manages only the two repository-specific assignments on it.
 
 ## Connect Korrigan
 
-Register one consumer in the Delta Board project. Use the exact workflow path
-and branch:
+Reuse the Delta Board workflow consumer if it exists. For a new registration,
+use the exact workflow path and branch:
 
 ```sh
 korrigan consumer register-workflow PROJECT_ID DeltaBoard \
@@ -83,17 +84,17 @@ workflow would change `job_workflow_ref` and break this trust.
 Protect `main` and review changes to the workflow. The subject doesn't
 restrict job names or environments.
 
-1. Create the GitHub environment `hosted`, restrict deployment to `main`, and add `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` (Korrigan workflow client ID), and `AZURE_SUBSCRIPTION_ID` (app subscription) as environment variables. No client secret is needed.
-2. Run **Deploy Delta Board** on `main` with **Test Korrigan federation only** selected. This signs in without requiring a subscription grant. If GitHub can't supply both claims or login fails, restore the saved settings and stop. Don't broaden the trust.
+1. Check the public IDs in the `env` block of `deploy.yml`. `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` must match `korrigan consumer setup PROJECT_ID OBJECT_ID`. Use the **app subscription** for `AZURE_SUBSCRIPTION_ID`, not Korrigan's identity subscription. No GitHub environment, configuration variables, or client secret are needed.
+2. Pause pushes to `main` until provisioning is complete. If disabled, run `gh workflow enable deploy.yml`. Run `gh workflow run deploy.yml --ref main -f verify_identity=true` and wait for `verify` to pass. This signs in without a subscription grant and skips deployment. If login fails, disable the workflow, restore the saved OIDC settings, and stop. Don't broaden the trust.
 3. Replace `null` in `terraform.tfvars` with the quoted workflow **object ID**, not the client ID. Keep this value for subsequent plans. Review `./scripts/terraform.ps1 plan` before `./scripts/terraform.ps1 apply`. Expect an in-place app update, a custom role, and three assignments. Reject replacements. Verify `/health` and WebSockets again.
 4. Confirm the workflow can read and update only this app and read its revisions. Azure app write access isn't limited to the image field. The workflow gets `Container Registry Repository Writer` and the app's system identity gets `Container Registry Repository Reader`, both conditioned on `delta-board` only. Wait for access to propagate before the first deployment.
 
 ## Deploy and recover
 
-Review the changes since the hosted GHCR release. Set `DELTA_BOARD_DEPLOY`
-to `true` as a **repository variable**, not an environment variable. Run
-**Deploy Delta Board** on `main` with verification unchecked and the rollback
-field empty, or push to `main`. Each push deploys its head commit. CI runs
+Review the changes since the hosted GHCR release. For the first deployment,
+run `gh workflow run deploy.yml --ref main -f verify_identity=false`. After
+the public smoke test passes, resume pushes to `main`. Each push deploys its
+head commit. CI runs
 without Azure permissions, checks the locally loaded image, then uploads that
 image for the deployment job in the same run. Rerun all jobs if the one-day
 artifact expires. Only this workflow should publish to
