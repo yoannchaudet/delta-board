@@ -62,14 +62,19 @@ recover it before applying changes.
 
 Use PowerShell 7.4 or later, Azure CLI, and Terraform 1.11 or later in the
 1.x series. In `infra/terraform/terraform.tfvars`, set `deployment_principal_id`
-to the [workflow identity's object ID](AZURE_SETUP.md#existing-deployment),
-not its client ID or `null`.
+to the [workflow identity's object ID](AZURE_SETUP.md#existing-deployment)
+in UUID format, not its client ID. Terraform rejects `null`.
+
 From the repository root, sign in and review the plan:
 
 ```powershell
 az login
 ./scripts/terraform.ps1 plan
 ```
+
+If your state still uses indexed addresses, the plan shows Terraform moving
+`azurerm_role_definition.deploy[0]` and `azurerm_role_assignment.deploy[0]`
+to the same addresses without `[0]`. These moves don't replace Azure resources.
 
 If the plan matches the intended changes, run `./scripts/terraform.ps1 apply`
 and review the plan again before confirming.

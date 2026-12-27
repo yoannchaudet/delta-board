@@ -87,9 +87,11 @@ participants on the same board, and `pong` after Azure reports readiness.
 Presence updates can arrive before `pong` without extending the test timeout.
 
 During [initial setup](AZURE_SETUP.md), Bicep creates only the state backend
-in `rg-delta-board-foundation`. Terraform creates `rg-delta-board` and starts
-the app with a public GHCR image. This lets Terraform grant the app's new
-identity read access to the private registry before the first Korrigan deployment.
+in `rg-delta-board-foundation`. Terraform requires the Korrigan workflow
+identity's object ID from the first plan. The `-AppOnly` step creates
+`rg-delta-board` and starts the app with a public GHCR image and a system-assigned
+identity. The full plan grants that identity read access to the private
+repository and gives the workflow permission to publish and deploy.
 
 Terraform owns the app configuration except the running image. The deployment
 workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a

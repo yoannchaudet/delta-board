@@ -128,9 +128,9 @@ GitHub Actions runs on every push to `main` and on pull requests:
 
 Each push to `main` runs CI. If CI passes, Korrigan deploys the tested image
 to [Delta Board](https://delta-board.mavensoul.studio) on Azure Container Apps.
-GitHub releases run independently. See [Azure and Korrigan setup](docs/AZURE_SETUP.md)
-for initial provisioning and the [deployment guide](docs/DEPLOYMENT.md) for
-manual deployments and rollback.
+GitHub releases run independently. Before provisioning with Terraform, get
+the workflow identity's object ID from [Azure and Korrigan setup](docs/AZURE_SETUP.md#register-the-workflow-with-korrigan).
+See the [deployment guide](docs/DEPLOYMENT.md) for manual deployments and rollback.
 
 ## Releases
 
