@@ -115,7 +115,7 @@ jobs:
 
       - name: Deploy by digest and preview retention
         id: deploy
-        uses: yoannchaudet/korrigan-deploy-action@61d09c9f949ea155df7592035e243a1524fc6b02 # Handle null initContainers during cleanup
+        uses: yoannchaudet/korrigan-deploy-action@61d09c9f949ea155df7592035e243a1524fc6b02 # v1.0.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}

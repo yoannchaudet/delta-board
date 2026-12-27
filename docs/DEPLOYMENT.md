@@ -99,7 +99,7 @@ image for the deployment job in the same run. Rerun all jobs if the one-day
 artifact expires. Only this workflow should publish to
 `acrmavensoulstudiowus2.azurecr.io/delta-board`.
 
-The [pinned action](https://github.com/yoannchaudet/korrigan-deploy-action/tree/61d09c9f949ea155df7592035e243a1524fc6b02)
+The [Korrigan deploy action v1.0.1](https://github.com/yoannchaudet/korrigan-deploy-action/releases/tag/v1.0.1)
 checks the `candidate` digest, waits for the latest revision to be ready,
 then promotes `previous` and `current`. The public smoke test runs **after**
 promotion. Inspect the run summary for the commit, revision, deployed digest,
