@@ -129,7 +129,7 @@ jobs:
           container-app: delta-board
           container-name: delta-board
           keep-images: '5'
-          cleanup-dry-run: ${{ github.event_name != 'push' || vars.ACR_CLEANUP_ENABLED != 'true' }}
+          cleanup-dry-run: ${{ github.event_name != 'push' }}
 
       - name: Record rollback information
         env:

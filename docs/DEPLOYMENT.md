@@ -53,29 +53,18 @@ tagged or locked images, and manifests that image indexes reference. The
 repository can therefore contain more than five images. Tag any older image
 you need to keep. Cleanup doesn't affect GHCR releases or the bootstrap image.
 
-Manual deployments and rollbacks always preview cleanup. Pushes to `main`
-also preview cleanup unless the GitHub Actions repository variable
-`ACR_CLEANUP_ENABLED` is `true`. Preview mode still deploys and updates tags.
+Pushes to `main` run cleanup automatically before the public smoke test.
+Check the run summary for the deletion count and the logs for warnings.
+A cleanup warning doesn't fail the deployment.
 
-To enable automatic cleanup:
+Manual deployments and rollbacks preview cleanup. They still deploy and
+update tags. Check the logs for `Would remove` and `Would delete` messages.
+To preview cleanup on pushes too, set `cleanup-dry-run: 'true'` in the
+[deployment workflow](../.github/workflows/deploy.yml).
 
-1. Check successful push runs for the expected public version, rollback digest,
-   `Would remove` and `Would delete` messages, and cleanup warnings.
-2. Pause pushes. With approval, [roll back](#recover-from-a-failed-deployment)
-   and restore the original image using its commit SHA as the new `rollback_sha`.
-   Verify both public checks and confirm that the digests swap back.
-3. Review the [Terraform plan](#maintain-the-infrastructure). For an existing
-   Writer grant, expect only a replacement with `Container Registry Repository Contributor`
-   for the workflow. Keep the app on `Container Registry Repository Reader`.
-   Both grants must match only `delta-board`. Get approval before applying.
-4. After the grant takes effect and you have approval for deletion, run
-   `gh variable set ACR_CLEANUP_ENABLED --body true`. Resume pushes and check
-   the next run's deletion count and logs. Cleanup runs before the public
-   smoke test. A cleanup warning doesn't fail the deployment.
-
-To return future runs to preview mode, run
-`gh variable set ACR_CLEANUP_ENABLED --body false`. This doesn't revoke access
-or restore deleted images.
+To rehearse rollback, pause pushes and get approval. [Roll back](#recover-from-a-failed-deployment),
+then restore the original image using its commit SHA as the new `rollback_sha`.
+Verify both public checks and confirm that the digests swap back.
 
 ## Maintain the infrastructure
 

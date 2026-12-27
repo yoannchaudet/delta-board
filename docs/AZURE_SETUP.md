@@ -197,8 +197,9 @@ Invoke-RestMethod https://delta-board.mavensoul.studio/health
 
 The workflow gets `Container Registry Repository Contributor` and the app gets
 `Container Registry Repository Reader`. Check that both grants require the
-exact repository name `delta-board`. Leave `ACR_CLEANUP_ENABLED` unset until
-you [verify rollback and review the cleanup preview](DEPLOYMENT.md#manage-image-retention).
+exact repository name `delta-board`. Pushes to `main` run
+[automatic cleanup](DEPLOYMENT.md#manage-image-retention). Manual deployments
+preview cleanup without deleting images.
 
 After the grants take effect, [deploy `main`](DEPLOYMENT.md#run-the-workflow-manually).
 Confirm the public smoke test passes and `./scripts/terraform.ps1 plan` reports

@@ -99,9 +99,10 @@ workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a
 distinct service worker cache per commit. Korrigan publishes the tested image
 to Azure Container Registry and selects it by digest. After readiness, Korrigan
 promotes the image and protects `current` and `previous` within a five-image
-[retention target](DEPLOYMENT.md#manage-image-retention). Only pushes to `main`
-can delete images, and only when `ACR_CLEANUP_ENABLED` is `true`. Neither the
-workflow identity nor the app's pull identity needs access to Terraform state.
+[retention target](DEPLOYMENT.md#manage-image-retention). Pushes to `main` run
+cleanup automatically. Manual deployments and rollbacks only preview cleanup.
+Neither the workflow identity nor the app's pull identity needs access to
+Terraform state.
 
 ## Version Display
 

@@ -132,7 +132,7 @@ Automatic cleanup targets five private images, including `current` and
 `previous`. GitHub releases run independently. Before provisioning with Terraform, get
 the workflow identity's object ID from [Azure and Korrigan setup](docs/AZURE_SETUP.md#register-the-workflow-with-korrigan).
 See the [deployment guide](docs/DEPLOYMENT.md) for manual deployments, rollback,
-and how to enable cleanup.
+and image retention.
 
 ## Releases
 
