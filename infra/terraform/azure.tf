@@ -1,5 +1,10 @@
-data "azurerm_resource_group" "workload" {
-  name = "rg-delta-board"
+resource "azurerm_resource_group" "workload" {
+  name     = "rg-delta-board"
+  location = "westus2"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 locals {
@@ -8,8 +13,8 @@ locals {
 
 resource "azurerm_log_analytics_workspace" "logs" {
   name                = "workspace-eltaoardqxye"
-  resource_group_name = data.azurerm_resource_group.workload.name
-  location            = data.azurerm_resource_group.workload.location
+  resource_group_name = azurerm_resource_group.workload.name
+  location            = azurerm_resource_group.workload.location
   sku                 = "PerGB2018"
   retention_in_days   = 30
 
@@ -20,8 +25,8 @@ resource "azurerm_log_analytics_workspace" "logs" {
 
 resource "azurerm_container_app_environment" "host" {
   name                       = "delta-board"
-  resource_group_name        = data.azurerm_resource_group.workload.name
-  location                   = data.azurerm_resource_group.workload.location
+  resource_group_name        = azurerm_resource_group.workload.name
+  location                   = azurerm_resource_group.workload.location
   logs_destination           = "log-analytics"
   log_analytics_workspace_id = azurerm_log_analytics_workspace.logs.id
 
@@ -32,7 +37,7 @@ resource "azurerm_container_app_environment" "host" {
 
 resource "azurerm_container_app" "board" {
   name                         = "delta-board"
-  resource_group_name          = data.azurerm_resource_group.workload.name
+  resource_group_name          = azurerm_resource_group.workload.name
   container_app_environment_id = azurerm_container_app_environment.host.id
   revision_mode                = "Single"
   max_inactive_revisions       = 100
@@ -68,6 +73,7 @@ resource "azurerm_container_app" "board" {
     min_replicas = 0
     max_replicas = 1
 
+    # The app needs a public image until its identity has ACR pull access.
     container {
       name   = "delta-board"
       image  = "ghcr.io/yoannchaudet/delta-board:1.0.1"
@@ -96,7 +102,7 @@ resource "azurerm_container_app" "board" {
 
   lifecycle {
     prevent_destroy = true
-    # The deployment workflow owns the image after adoption.
+    # The deployment workflow owns the image after creation.
     ignore_changes = [template[0].container[0].image]
   }
 }
@@ -115,7 +121,7 @@ resource "azurerm_container_app_custom_domain" "board" {
 resource "azurerm_container_app_environment_managed_certificate" "board" {
   name                         = "mc-delta-board-delta-board-mave-7343"
   container_app_environment_id = azurerm_container_app_environment.host.id
-  subject_name                 = local.hostname
+  subject_name                 = azurerm_container_app_custom_domain.board.name
   domain_control_validation    = "CNAME"
 
   lifecycle {

@@ -3,7 +3,8 @@
 param(
     [ValidateSet('plan', 'apply')] [string] $Action = 'plan',
     [string] $Subscription = 'MSDN (Non Prod)',
-    [string] $RegistrySubscription = 'MSDN (Non Prod)'
+    [string] $RegistrySubscription = 'MSDN (Non Prod)',
+    [switch] $AppOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,7 +31,10 @@ try {
     $env:ARM_SUBSCRIPTION_ID = $workload.id
     $directory = Join-Path $PSScriptRoot '../infra/terraform'
     terraform "-chdir=$directory" init -input=false -lockfile=readonly "-backend-config=storage_account_name=$state"
-    terraform "-chdir=$directory" $Action "-var=registry_subscription_id=$($registry.id)"
+    # A new app must exist before the operator can publish its DNS records.
+    $options = @()
+    if ($AppOnly) { $options += '-target=azurerm_container_app.board' }
+    terraform "-chdir=$directory" $Action "-var=registry_subscription_id=$($registry.id)" @options
 } finally {
     $env:ARM_TENANT_ID = $oldTenant
     $env:ARM_SUBSCRIPTION_ID = $oldSubscription

@@ -17,7 +17,7 @@ locals {
 resource "azurerm_role_definition" "deploy" {
   count = local.deploy ? 1 : 0
   name  = "Delta Board Container App Updater"
-  scope = data.azurerm_resource_group.workload.id
+  scope = azurerm_resource_group.workload.id
 
   permissions {
     actions = [

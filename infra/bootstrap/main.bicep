@@ -7,11 +7,6 @@ resource foundation 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   location: deployment().location
 }
 
-resource workload 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: 'rg-delta-board'
-  location: deployment().location
-}
-
 module backend 'backend.bicep' = {
   name: 'delta-board-backend'
   scope: foundation

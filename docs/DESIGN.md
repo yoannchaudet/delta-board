@@ -86,6 +86,11 @@ after 10 seconds of inactivity. A smoke test checks the public version, two
 participants on the same board, and `pong` after Azure reports readiness.
 Presence updates can arrive before `pong` without extending the test timeout.
 
+During [initial setup](AZURE_SETUP.md), Bicep creates only the state backend
+in `rg-delta-board-foundation`. Terraform creates `rg-delta-board` and starts
+the app with a public GHCR image. This lets Terraform grant the app's new
+identity read access to the private registry before the first Korrigan deployment.
+
 Terraform owns the app configuration except the running image. The deployment
 workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a
 distinct service worker cache per commit. Korrigan publishes the tested image
