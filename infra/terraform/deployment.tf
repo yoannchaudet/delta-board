@@ -47,8 +47,8 @@ resource "azurerm_role_assignment" "deploy" {
 resource "azurerm_role_assignment" "repository" {
   provider = azurerm.registry
   for_each = {
-    "Container Registry Repository Writer" = var.deployment_principal_id
-    "Container Registry Repository Reader" = azurerm_container_app.board.identity[0].principal_id
+    "Container Registry Repository Contributor" = var.deployment_principal_id
+    "Container Registry Repository Reader"      = azurerm_container_app.board.identity[0].principal_id
   }
 
   scope                = local.registry_id

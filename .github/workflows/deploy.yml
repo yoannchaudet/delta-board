@@ -115,7 +115,7 @@ jobs:
           docker tag "$REGISTRY/delta-board:previous" "delta-board:$EXPECTED_SHA"
           bash scripts/test-image.sh "delta-board:$EXPECTED_SHA" "$EXPECTED_SHA"
 
-      - name: Deploy by digest and preview retention
+      - name: Deploy by digest and retain five images
         id: deploy
         uses: yoannchaudet/korrigan-deploy-action@61d09c9f949ea155df7592035e243a1524fc6b02 # v1.0.1
         with:
@@ -129,7 +129,7 @@ jobs:
           container-app: delta-board
           container-name: delta-board
           keep-images: '5'
-          cleanup-dry-run: 'true'
+          cleanup-dry-run: ${{ github.event_name != 'push' || vars.ACR_CLEANUP_ENABLED != 'true' }}
 
       - name: Record rollback information
         env:

@@ -90,15 +90,23 @@ run "deploy_with_repository_scoped_access" {
       azurerm_role_definition.deploy.scope == azurerm_resource_group.workload.id &&
       azurerm_role_assignment.deploy.scope == azurerm_container_app.board.id &&
       azurerm_role_assignment.deploy.role_definition_id == azurerm_role_definition.deploy.role_definition_resource_id &&
-      azurerm_role_assignment.deploy.principal_id == var.deployment_principal_id &&
-      azurerm_role_assignment.repository["Container Registry Repository Writer"].principal_id == var.deployment_principal_id &&
+      azurerm_role_assignment.deploy.principal_id == var.deployment_principal_id
+    )
+    error_message = "Only the workflow identity should update the Delta Board app."
+  }
+
+  assert {
+    condition = (
+      azurerm_role_assignment.repository["Container Registry Repository Contributor"].principal_id == var.deployment_principal_id &&
       azurerm_role_assignment.repository["Container Registry Repository Reader"].principal_id == azurerm_container_app.board.identity[0].principal_id &&
       length(azurerm_role_assignment.repository) == 2 &&
-      alltrue([for grant in azurerm_role_assignment.repository :
+      alltrue([for role, grant in azurerm_role_assignment.repository :
+        grant.role_definition_name == role &&
         grant.scope == "/subscriptions/${var.registry_subscription_id}/resourceGroups/rg-mavensoul-registries/providers/Microsoft.ContainerRegistry/registries/acrmavensoulstudiowus2" &&
+        grant.condition_version == "2.0" &&
         grant.condition == "@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringEqualsIgnoreCase 'delta-board'"
       ])
     )
-    error_message = "Only the workflow can publish. Both registry grants must be restricted to delta-board in the registry subscription."
+    error_message = "Only the workflow can publish and delete images. The app can only pull. Both grants must be restricted to delta-board."
   }
 }

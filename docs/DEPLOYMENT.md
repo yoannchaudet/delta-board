@@ -45,11 +45,37 @@ the ACR tags before resuming deployments.
 
 ## Manage image retention
 
-The workflow has `Container Registry Repository Writer` and the app has
-`Container Registry Repository Reader`, both scoped to `delta-board`.
-Korrigan previews a five-image retention policy that includes `current` and
-`previous`. It doesn't delete tags or images. Before enabling deletion, review
-the previews and rehearse rollback.
+Korrigan targets five images in `acrmavensoulstudiowus2.azurecr.io/delta-board`.
+With distinct `current` and `previous` digests, it keeps both plus the three
+newest eligible untagged images. After promotion, cleanup removes the temporary
+`candidate` tag and deletes older eligible images. It skips active revisions,
+tagged or locked images, and manifests that image indexes reference. The
+repository can therefore contain more than five images. Tag any older image
+you need to keep. Cleanup doesn't affect GHCR releases or the bootstrap image.
+
+Manual deployments and rollbacks always preview cleanup. Pushes to `main`
+also preview cleanup unless the GitHub Actions repository variable
+`ACR_CLEANUP_ENABLED` is `true`. Preview mode still deploys and updates tags.
+
+To enable automatic cleanup:
+
+1. Check successful push runs for the expected public version, rollback digest,
+   `Would remove` and `Would delete` messages, and cleanup warnings.
+2. Pause pushes. With approval, [roll back](#recover-from-a-failed-deployment)
+   and restore the original image using its commit SHA as the new `rollback_sha`.
+   Verify both public checks and confirm that the digests swap back.
+3. Review the [Terraform plan](#maintain-the-infrastructure). For an existing
+   Writer grant, expect only a replacement with `Container Registry Repository Contributor`
+   for the workflow. Keep the app on `Container Registry Repository Reader`.
+   Both grants must match only `delta-board`. Get approval before applying.
+4. After the grant takes effect and you have approval for deletion, run
+   `gh variable set ACR_CLEANUP_ENABLED --body true`. Resume pushes and check
+   the next run's deletion count and logs. Cleanup runs before the public
+   smoke test. A cleanup warning doesn't fail the deployment.
+
+To return future runs to preview mode, run
+`gh variable set ACR_CLEANUP_ENABLED --body false`. This doesn't revoke access
+or restore deleted images.
 
 ## Maintain the infrastructure
 

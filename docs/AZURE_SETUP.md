@@ -195,6 +195,11 @@ az containerapp hostname bind -g rg-delta-board -n delta-board `
 Invoke-RestMethod https://delta-board.mavensoul.studio/health
 ```
 
+The workflow gets `Container Registry Repository Contributor` and the app gets
+`Container Registry Repository Reader`. Check that both grants require the
+exact repository name `delta-board`. Leave `ACR_CLEANUP_ENABLED` unset until
+you [verify rollback and review the cleanup preview](DEPLOYMENT.md#manage-image-retention).
+
 After the grants take effect, [deploy `main`](DEPLOYMENT.md#run-the-workflow-manually).
 Confirm the public smoke test passes and `./scripts/terraform.ps1 plan` reports
 no changes before resuming pushes.

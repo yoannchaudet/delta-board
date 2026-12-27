@@ -91,13 +91,17 @@ in `rg-delta-board-foundation`. Terraform requires the Korrigan workflow
 identity's object ID from the first plan. The `-AppOnly` step creates
 `rg-delta-board` and starts the app with a public GHCR image and a system-assigned
 identity. The full plan grants that identity read access to the private
-repository and gives the workflow permission to publish and deploy.
+repository and lets the workflow deploy and manage images only in the
+`delta-board` repository.
 
 Terraform owns the app configuration except the running image. The deployment
 workflow builds `linux/amd64` with `VERSION=0.0.0-main.g<commit SHA>` for a
 distinct service worker cache per commit. Korrigan publishes the tested image
-to Azure Container Registry and selects it by digest. Neither the workflow
-identity nor the app's pull identity needs access to Terraform state.
+to Azure Container Registry and selects it by digest. After readiness, Korrigan
+promotes the image and protects `current` and `previous` within a five-image
+[retention target](DEPLOYMENT.md#manage-image-retention). Only pushes to `main`
+can delete images, and only when `ACR_CLEANUP_ENABLED` is `true`. Neither the
+workflow identity nor the app's pull identity needs access to Terraform state.
 
 ## Version Display
 
