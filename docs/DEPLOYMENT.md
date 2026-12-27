@@ -78,6 +78,8 @@ Save the existing GitHub OIDC settings and inventory other trusts first. The
 custom subject affects **every OIDC job in the repository**. Both `workflow_ref`
 and `job_workflow_ref`, in that order, must identify
 `yoannchaudet/delta-board/.github/workflows/deploy.yml@refs/heads/main`.
+Keep the Azure jobs directly in `deploy.yml`. Moving them into a reusable
+workflow would change `job_workflow_ref` and break this trust.
 Protect `main` and review changes to the workflow. The subject doesn't
 restrict job names or environments.
 
@@ -97,7 +99,7 @@ image for the deployment job in the same run. Rerun all jobs if the one-day
 artifact expires. Only this workflow should publish to
 `acrmavensoulstudiowus2.azurecr.io/delta-board`.
 
-The [pinned action](https://github.com/yoannchaudet/korrigan-deploy-action/tree/8c03c421a4e851b88c7353f65c5efbad06b3340b)
+The [pinned action](https://github.com/yoannchaudet/korrigan-deploy-action/tree/61d09c9f949ea155df7592035e243a1524fc6b02)
 checks the `candidate` digest, waits for the latest revision to be ready,
 then promotes `previous` and `current`. The public smoke test runs **after**
 promotion. Inspect the run summary for the commit, revision, deployed digest,
