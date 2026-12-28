@@ -109,6 +109,7 @@ function initBoard(boardId) {
     let isReady = false;
     const readyBtn = document.getElementById('ready-btn');
 
+    const downloadBtn = document.getElementById('download-btn');
     const nextTopicBtn = document.getElementById('next-topic-btn');
     const topicPosition = document.getElementById('topic-position');
     let reviewTopics = [];
@@ -317,7 +318,7 @@ function initBoard(boardId) {
         const phaseChip = document.getElementById('phase-chip');
         phaseChip.style.display = '';
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
-        document.getElementById('download-btn').style.display = '';
+        downloadBtn.style.display = '';
         document.getElementById('review-topics').hidden = false;
 
         renderBoard();
@@ -347,7 +348,7 @@ function initBoard(boardId) {
         nextTopicBtn.disabled = index + 1 >= count;
     }
 
-    document.getElementById('download-btn').addEventListener('click', () => {
+    downloadBtn.addEventListener('click', () => {
         const md = generateMarkdown(boardId, state);
         const blob = new Blob([md], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
@@ -523,7 +524,9 @@ function initBoard(boardId) {
             reviewTopics = [...document.querySelectorAll('.cards .card')];
             showTopic(reviewTopics.findIndex(card => card.dataset.cardId === topic?.dataset.cardId));
             if (restoreTopicFocus) {
-                reviewTopics[topicIndex]?.focus({ preventScroll: true });
+                const fallback = nextTopicBtn.disabled ? downloadBtn : nextTopicBtn;
+                const target = reviewTopics[topicIndex] ?? fallback;
+                target.focus({ preventScroll: topicIndex >= 0 });
             }
         }
         if (focusedCardAction) {

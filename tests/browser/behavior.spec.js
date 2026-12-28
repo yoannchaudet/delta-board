@@ -168,6 +168,44 @@ test('disables topic navigation for an empty review', async ({ context, page }) 
   await expect(page.getByRole('button', { name: 'Next topic' })).toBeDisabled();
 });
 
+test('restores focus only when sync removes the focused review topic', async ({ context, page }) => {
+  const boardId = uniqueBoardId('topic-focus');
+  const [well, delta] = populatedBoard.cards;
+  const last = { ...delta, id: 'last', text: 'Last topic' };
+  const board = { ...populatedBoard, phase: 'reviewing', cards: [well, delta, last] };
+  await seedClient(context, { boardId, board });
+  let socket;
+  await page.routeWebSocket('**/ws', route => {
+    socket = route;
+    route.connectToServer();
+  });
+  await openBoard(page, boardId);
+
+  async function syncDeletion(card) {
+    const deleted = { ...card, rev: card.rev + 1, isDeleted: true };
+    socket.send(JSON.stringify({ type: 'syncState', state: { ...board, cards: [deleted] } }));
+    await expect(cardWithText(page, card.text)).toHaveCount(0);
+  }
+
+  const next = page.getByRole('button', { name: 'Next topic' });
+  await next.press('Enter');
+  await expect(cardWithText(page, well.text)).toBeFocused();
+  await syncDeletion(well);
+  await expect(next).toBeFocused();
+
+  await next.press('Enter');
+  const theme = page.locator('#theme-toggle');
+  await theme.focus();
+  await syncDeletion(delta);
+  await expect(theme).toBeFocused();
+
+  await next.press('Enter');
+  await expect(cardWithText(page, last.text)).toBeFocused();
+  await syncDeletion(last);
+  await expect(next).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Export Markdown/ })).toBeFocused();
+});
+
 test('rejects a duplicate browser identity with a friendly error', async ({ context }) => {
   const boardId = uniqueBoardId('duplicate');
   await seedClient(context, { clientId: 'same-client' });

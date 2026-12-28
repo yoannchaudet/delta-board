@@ -32,7 +32,9 @@ CRDTs may be used as a future implementation detail, but the current design reli
 
 **Next topic** follows the rendered cards in **What Went Well**, then **Delta**.
 The client keeps the current topic in memory and restores it by card ID when
-sync redraws the board. Navigation doesn't change board data or Markdown exports.
+sync redraws the board. If sync removes the focused topic, focus returns to
+**Next topic** or, if no topics remain, **Export Markdown**. Navigation doesn't
+change board data or Markdown exports.
 
 ## Technology Stack
 
