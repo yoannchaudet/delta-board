@@ -160,6 +160,8 @@ navigation bar links to each heading and shows the number of visible cards in
 each column, including during review. Adding a card doesn't scroll the page.
 The editor links to the last card you added in this tab until you delete it
 or reload the board. The client doesn't store or sync this selection.
+If a peer updates the board while that card has focus, the client restores
+focus to the card without scrolling, as long as the card still exists.
 
 ## Limitations by Design
 

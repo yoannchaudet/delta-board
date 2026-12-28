@@ -494,10 +494,13 @@ function initBoard(boardId) {
 
     function renderBoard() {
         const focusedCardAction = getFocusedCardAction();
+        const focusedCardId = document.activeElement?.dataset.cardId;
         renderColumn(wellCardsEl, 'well');
         renderColumn(deltaCardsEl, 'delta');
         if (focusedCardAction) {
             focusCardAction(focusedCardAction.cardId, focusedCardAction.action);
+        } else if (focusedCardId) {
+            getCardElement(focusedCardId)?.focus({ preventScroll: true });
         }
     }
 

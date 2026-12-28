@@ -57,6 +57,38 @@ test('jumps between stacked columns and opens the latest local card on request',
   await expect(view).toBeHidden();
 });
 
+test('keeps focus and scroll position after a peer votes on the viewed card', async ({
+  browser, context, page, viewport
+}) => {
+  test.skip(viewport.width > 768, 'View added card is for stacked layouts.');
+  const boardId = uniqueBoardId('card-focus');
+  const cards = Array.from({ length: 10 }, (_, index) => ({
+    ...populatedBoard.cards[0], id: `well-${index}`
+  }));
+  await seedClient(context, { boardId, board: { ...populatedBoard, cards, votes: [] } });
+  const peerContext = await browser.newContext();
+  try {
+    const peer = await peerContext.newPage();
+    await openBoard(page, boardId);
+    await openBoard(peer, boardId);
+    await waitForParticipants(page, 2);
+    await page.locator('#card-input-text').fill('Keep focus here');
+    await page.getByRole('button', { name: /Add to Delta/ }).click();
+    const card = cardWithText(page, 'Keep focus here');
+    await page.getByRole('link', { name: 'View added card' }).click();
+    await expect(card).toBeFocused();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(card).not.toBeInViewport();
+
+    await cardWithText(peer, 'Keep focus here').getByTitle('Vote').click();
+    await expect(card.locator('.card-votes')).toHaveText('1');
+    await expect(card).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  } finally {
+    await peerContext.close();
+  }
+});
+
 test('keeps column links in review only while columns are stacked', async ({ context, page }) => {
   const boardId = uniqueBoardId('columns-review');
   await seedClient(context, { boardId, board: { ...populatedBoard, phase: 'reviewing' } });
