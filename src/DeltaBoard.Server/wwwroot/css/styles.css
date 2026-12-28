@@ -700,10 +700,10 @@ span.card-votes {
     display: block;
 }
 
-[data-theme="dark"] .mascot img {
-    border-radius: 52% 48% 59% 41% / 51% 56% 44% 49%;
+[data-theme="dark"] .mascot {
+    border-radius: 48% 46% 54% 44% / 47% 46% 48% 49%;
     background: var(--color-brown);
-    box-shadow: 0 0 0 var(--space-sm) var(--color-brown);
+    box-shadow: 0 0 0 var(--space-md) var(--color-brown);
 }
 
 .trail {
@@ -724,6 +724,10 @@ span.card-votes {
     top: 5px;
     right: -28px;
     stroke-width: 3;
+}
+
+[data-theme="dark"] .rays {
+    transform: translate(var(--space-sm), calc(-1 * var(--space-sm)));
 }
 
 .landing-hero h2 {

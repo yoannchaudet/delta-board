@@ -124,6 +124,7 @@ The mascots have:
 ### Landing Page
 
 - Center the happy mascot above the headline and highlight **two columns**.
+- In dark mode, round the backdrop, not the image, so the mascot's hands and feet stay visible.
 - Use a yellow **Create a board** button with a brown outline and offset shadow.
 - List saved boards below the introduction.
 
