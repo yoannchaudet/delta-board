@@ -102,9 +102,27 @@ describe('validation', () => {
         expect(validateIncomingVoteOp(op, state, 'forming')).toBe(false);
     });
 
-    it('accepts incoming phaseChanged to reviewing', () => {
+    it('accepts a review transition with a snapshot or a legacy phase-only message', () => {
         const op = { type: 'phaseChanged', opId: 'op-4', senderId: 'client-1', phase: 'reviewing' };
         expect(validateIncomingPhaseChange(op, 'forming')).toBe(true);
+        const state = { ...baseState(), phase: 'reviewing' };
+        expect(validateIncomingPhaseChange({ ...op, state }, 'forming')).toBe(true);
+        expect(validateIncomingPhaseChange({ ...op, state }, 'reviewing')).toBe(false);
+    });
+
+    it('rejects malformed transition snapshots instead of freezing local work', () => {
+        const op = { type: 'phaseChanged', opId: 'op-4', senderId: 'client-1', phase: 'reviewing' };
+        const review = { ...baseState(), phase: 'reviewing' };
+        for (const state of [
+            null,
+            baseState(),
+            { ...review, version: 2 },
+            { ...review, votes: null },
+            { ...review, cards: [{ ...review.cards[0], text: null }] },
+            { ...review, votes: [{ ...review.votes[0], rev: 0 }] }
+        ]) {
+            expect(validateIncomingPhaseChange({ ...op, state }, 'forming')).toBe(false);
+        }
     });
 
     it('rejects local and incoming writes even when labeled reviewing', () => {

@@ -1,5 +1,7 @@
 // Validation Module - Protocol validation for incoming and local operations
 
+import { BOARD_VERSION } from './types.js';
+
 /**
  * @typedef {import('./types.js').BoardState} BoardState
  */
@@ -62,11 +64,25 @@ export function validateIncomingVoteOp(op, state, localPhase) {
     return true;
 }
 
+function isReviewSnapshot(state) {
+    if (state?.phase !== 'reviewing' || state.version !== BOARD_VERSION) return false;
+    if (!Array.isArray(state.cards) || !Array.isArray(state.votes)) return false;
+
+    const validId = id => typeof id === 'string' && id.length > 0;
+    const validRevision = item => Number.isSafeInteger(item.rev) && item.rev > 0
+        && typeof item.isDeleted === 'boolean';
+    return state.cards.every(card => validId(card?.id) && validId(card.authorId)
+        && (card.column === 'well' || card.column === 'delta')
+        && typeof card.text === 'string' && validRevision(card))
+        && state.votes.every(vote => validId(vote?.cardId) && validId(vote.voterId)
+            && validRevision(vote));
+}
+
 export function validateIncomingPhaseChange(op, localPhase) {
     if (!op || op.type !== 'phaseChanged' || !op.opId) return false;
     if (localPhase !== 'forming' || op.phase !== 'reviewing') return false;
     if (!op.senderId) return false;
-    return true;
+    return op.state === undefined || isReviewSnapshot(op.state);
 }
 
 export function validateLocalCardOp(op, state, localPhase, localClientId) {

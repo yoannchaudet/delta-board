@@ -224,8 +224,10 @@ function initBoard(boardId) {
                 if (message.opId && dedup.isDuplicate(message.opId)) {
                     return;
                 }
-                if (message.phase === 'reviewing') {
-                    // Include snapshots and operations received before the transition.
+                if (message.state) {
+                    syncManager.handleSyncState(message.state);
+                } else {
+                    // Older clients announce the phase without a snapshot.
                     syncManager.completeSync();
                     enterReviewPhase();
                 }
@@ -276,8 +278,8 @@ function initBoard(boardId) {
             return;
         }
         syncManager.completeSync();
-        connection.broadcast({ type: 'phaseChanged', phase: 'reviewing' });
         enterReviewPhase();
+        connection.broadcast({ type: 'phaseChanged', phase: state.phase, state });
     });
 
     function updateQuorumBanner(participantCount, readyCount) {

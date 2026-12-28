@@ -164,6 +164,47 @@ test('keeps the review and export frozen when a late participant submits before 
   }
 });
 
+test('exports the same review when the phase changes during a join', async ({ browser }) => {
+  const boardId = uniqueBoardId('review-transition');
+  const ownerContext = await browser.newContext();
+  const peerContext = await browser.newContext();
+  await seedClient(ownerContext, { boardId, board: populatedBoard });
+  await seedClient(peerContext, {
+    boardId,
+    clientId: 'client-peer',
+    board: {
+      ...populatedBoard,
+      cards: [populatedBoard.cards[0], { ...populatedBoard.cards[1], rev: 2, text: 'Offline edit' }],
+      votes: [{ ...populatedBoard.votes[0], rev: 2, isDeleted: true }]
+    }
+  });
+  const owner = await ownerContext.newPage();
+  const peer = await peerContext.newPage();
+
+  try {
+    await openBoard(owner, boardId);
+    // Keep the peer's join window open until the starter changes the phase.
+    await peer.clock.install();
+    await peer.clock.pauseAt(new Date(Date.now() + 1000));
+    await openBoard(peer, boardId);
+    await expect(cardWithText(peer, 'Offline edit')).toBeVisible();
+    await owner.getByRole('button', { name: /I'm ready/ }).click();
+    await peer.getByRole('button', { name: /I'm ready/ }).click();
+    owner.once('dialog', dialog => dialog.accept());
+    await owner.getByRole('button', { name: 'Start Review' }).click();
+    await expect(peer.locator('#phase-chip')).toBeVisible();
+    await peer.clock.runFor(2100);
+
+    const reviewed = await exportMarkdown(owner, boardId);
+    expect(reviewed).toContain('- Clear collaboration (1 vote)');
+    expect(reviewed).toContain('- Shorten the feedback loop (0 votes)');
+    expect(await exportMarkdown(peer, boardId)).toBe(reviewed);
+  } finally {
+    await ownerContext.close();
+    await peerContext.close();
+  }
+});
+
 test('reconnects to the frozen review instead of publishing an offline vote change', async ({ browser }) => {
   const boardId = uniqueBoardId('reconnect-review');
   const ownerContext = await browser.newContext();

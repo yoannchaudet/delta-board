@@ -112,7 +112,8 @@ All messages are JSON objects sent over the WebSocket connection.
   "type": "phaseChanged",
   "opId": "uuid",
   "senderId": "client-1",
-  "phase": "reviewing"
+  "phase": "reviewing",
+  "state": { "version": 1, "phase": "reviewing", "cards": [], "votes": [] }
 }
 ```
 
@@ -120,6 +121,7 @@ All messages are JSON objects sent over the WebSocket connection.
 - `opId` (string, required)
 - `senderId` (string, required; added by the server)
 - `phase` (string, required; target phase)
+- `state` (object, optional for compatibility; the starter's frozen [board state](#schema-syncstate) with `phase` set to `reviewing`)
 
 <a id="schema-syncstate"></a>
 
@@ -477,7 +479,9 @@ Phase is enforced by clients:
 
 - Clients include their current phase in every operation
 - Clients accept card and vote operations only when both the local phase and the operation phase are `forming`
-- Before applying a `phaseChanged` transition to `reviewing`, clients finish merging any snapshots and operations already received while forming
+- The starter finishes merging pending changes, freezes the board, and includes that snapshot in `phaseChanged`
+- Clients in `forming` validate and adopt the starter's snapshot without merging local edits or replaying buffered writes. They ignore a transition with an invalid snapshot
+- If an older starter omits `state`, clients finish merging pending changes and freeze their local board
 
 The transition is monotonic and idempotent.
 

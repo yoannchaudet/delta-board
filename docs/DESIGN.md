@@ -27,8 +27,9 @@ Key properties:
 - Vote state converges with an LWW boolean per (cardId, voterId) using a monotonic rev
 
 Clients merge offline changes by revision only while both boards are forming.
-When a client receives a reviewing snapshot, it adopts the cards and votes together
-and stops replaying buffered writes. A client already in review keeps its snapshot,
+The participant who starts review sends the frozen snapshot with the phase change.
+Clients still forming adopt its cards and votes together and discard buffered writes,
+even during a join or reconnect. A client already in review keeps its snapshot,
 even if a later snapshot has higher revisions. The server stores no review history.
 
 CRDTs may be used as a future implementation detail, but the current design relies on simple idempotency, retries, and per entity revisions.
