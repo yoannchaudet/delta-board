@@ -36,6 +36,13 @@ CRDTs may be used as a future implementation detail, but the current design reli
 - **Storage**: Browser localStorage API
 - **Testing**: xUnit (server), Vitest (client)
 
+### Connection recovery
+
+If the server rejects a duplicate client or a connection to a full board, the
+client keeps the error visible until it receives `welcome`. The transition to
+`ready` dismisses the error, restores the connection indicator, and moves focus
+to the board. Connections without an error overlay leave focus unchanged.
+
 ### Local Storage Schema
 
 Client state is persisted in localStorage using a versioned schema.

@@ -16,6 +16,9 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 3. **Collaborate in real-time** - Add cards, vote on items, discuss improvements
 4. **Export and close** - Download as Markdown when done
 
+If you open the same board in two tabs, close the first tab and select **Reconnect**
+in the second tab. You can continue without reloading the page.
+
 ## Key Features
 
 - **Real-time collaboration** via WebSockets
