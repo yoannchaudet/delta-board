@@ -42,6 +42,10 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+The client keeps unsent card text in memory for the current page only. Drafts and
+unfinished edits never enter board state, localStorage, synchronization messages,
+or Markdown exports.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:

@@ -29,13 +29,14 @@ future copy or interaction change must be reviewed separately.
 | Add a Went Well or Delta card | The trimmed text appears in the selected column and persists across reload. | Connected peers receive the same card. |
 | Press Ctrl/Cmd+Enter | Add to Went Well. | Same as clicking the Went Well action. |
 | Press Ctrl/Cmd+Shift+Enter | Add to Delta. | Same as clicking the Delta action. |
-| Edit an owned card | Save text and optionally move columns with a higher revision. Escape, Cancel, or the overlay abandons the edit. | Peers converge on the edit. |
+| Press Escape while writing a new card | Keep the draft intact. | No operation is sent. |
+| Edit an owned card | Save text and optionally move columns with a higher revision. Escape, Cancel, or the overlay abandons the edit. Both saving and canceling restore the new card draft. | Peers receive only saved edits. |
 | Delete an owned card and confirm | Hide its tombstoned card and remove its active votes. | Peers converge on the deletion. |
 | View another participant's card | Do not show edit or delete actions. | Ownership remains tied to the persistent client identity. |
 | Vote on another participant's card | Toggle one vote for the local identity. | Count and vote state converge for peers. |
 | View an owned card | Disable voting on that card. | No vote operation is sent. |
 
-Unsaved composer text triggers a confirmation when returning to the board list.
+During forming, unsaved composer text triggers a confirmation when returning to the board list.
 
 ## Presence, synchronization, and failures
 
@@ -57,6 +58,8 @@ Unsaved composer text triggers a confirmation when returning to the board list.
 - Starting review requires confirmation and is irreversible for the board.
 - Review hides the composer and readiness controls, freezes edits and votes, shows the
   phase and export controls, and sorts each column by descending vote count.
+- Each participant can copy or discard their own unsent new card and unfinished edit
+  in read-only fields. Leaving or reloading clears this text without a composer warning.
 - A late joiner or reload of a reviewing board receives the same frozen review state.
 
 ## Export

@@ -105,6 +105,19 @@
             </div>
         </section>
 
+        <section id="private-drafts" class="private-drafts" hidden>
+            <p>Only you can see this unsent text. Copy what you need before you leave or reload the page.</p>
+            <label hidden>
+                Unsent new card
+                <textarea id="unsent-card" class="card-input-textarea" rows="2" readonly autocomplete="off"></textarea>
+            </label>
+            <label hidden>
+                Unsent edit
+                <textarea id="unsent-edit" class="card-input-textarea" rows="2" readonly autocomplete="off"></textarea>
+            </label>
+            <button id="discard-drafts" class="btn btn-secondary">Discard unsent text</button>
+        </section>
+
         <section class="column" data-column="well">
             <div class="column-header">
                 <h2>What Went Well</h2>

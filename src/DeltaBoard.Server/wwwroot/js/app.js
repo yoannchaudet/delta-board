@@ -104,6 +104,7 @@ function initBoard(boardId) {
     // Editing state - null when creating new, card object when editing
     let editingCard = null;
     let editingOriginCardId = null;
+    let newCardDraft = '';
 
     // Ready state
     let isReady = false;
@@ -250,7 +251,7 @@ function initBoard(boardId) {
 
     // Back to boards
     document.getElementById('back-to-boards').addEventListener('click', (e) => {
-        if (cardInputText.value.trim()) {
+        if (cardInputText.value.trim() || newCardDraft.trim()) {
             e.preventDefault();
             if (confirm('You have unsaved text in the editor. Leave anyway?')) {
                 window.location.href = '/';
@@ -286,6 +287,25 @@ function initBoard(boardId) {
         quorumWrapper.classList.toggle('visible', reached);
     }
 
+    const phaseChip = document.getElementById('phase-chip');
+    const privateDrafts = document.getElementById('private-drafts');
+    const unsentCard = document.getElementById('unsent-card');
+    const unsentEdit = document.getElementById('unsent-edit');
+
+    function showUnsentText(field, text) {
+        if (!text.trim()) return;
+        field.value = text;
+        field.parentElement.hidden = false;
+        privateDrafts.hidden = false;
+    }
+
+    document.getElementById('discard-drafts').addEventListener('click', () => {
+        unsentCard.value = '';
+        unsentEdit.value = '';
+        privateDrafts.hidden = true;
+        phaseChip.focus();
+    });
+
     function enterReviewPhase() {
         const activeElement = document.activeElement;
         const shouldMoveFocus = document.querySelector('.card-input').contains(activeElement)
@@ -293,8 +313,14 @@ function initBoard(boardId) {
             || readyBtn === activeElement
             || Boolean(activeElement.closest?.('.card'));
         if (editingCard) {
+            if (cardInputText.value !== editingCard.text) {
+                showUnsentText(unsentEdit, cardInputText.value);
+            }
             clearEditingState(false);
         }
+        showUnsentText(unsentCard, cardInputText.value);
+        cardInputText.value = '';
+        updateAddButtonStates();
 
         state.phase = 'reviewing';
         currentPhase = 'reviewing';
@@ -309,16 +335,16 @@ function initBoard(boardId) {
         document.getElementById('ready-count').innerHTML = '';
 
         // Show phase chip and export button
-        const phaseChip = document.getElementById('phase-chip');
         phaseChip.style.display = '';
+        phaseChip.tabIndex = -1;
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
         document.getElementById('download-btn').style.display = '';
 
         renderBoard();
-        announce('Review phase started. Cards and votes are now frozen.');
+        announce('Review phase started. Cards and votes are now frozen.'
+            + (privateDrafts.hidden ? '' : ' You can copy or discard your unsent text.'));
 
         if (shouldMoveFocus) {
-            phaseChip.tabIndex = -1;
             phaseChip.focus();
         }
     }
@@ -430,7 +456,8 @@ function initBoard(boardId) {
         const cardIdToRestore = editingOriginCardId;
         editingCard = null;
         editingOriginCardId = null;
-        cardInputText.value = '';
+        cardInputText.value = newCardDraft;
+        newCardDraft = '';
         cardInputText.classList.remove('editing-well', 'editing-delta');
         cardInputBar.classList.remove('editing-well', 'editing-delta');
         cardInputBarLabel.textContent = 'Add card';
@@ -458,7 +485,7 @@ function initBoard(boardId) {
 
     // Keyboard shortcuts: Ctrl+Enter for Well, Ctrl+Shift+Enter for Delta, Escape to cancel
     cardInputText.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && editingCard) {
             e.preventDefault();
             clearEditingState();
             return;
@@ -658,6 +685,9 @@ function initBoard(boardId) {
 
     function handleEditCard(card) {
         // Set editing state
+        if (!editingCard) {
+            newCardDraft = cardInputText.value;
+        }
         editingCard = card;
         editingOriginCardId = card.id;
 

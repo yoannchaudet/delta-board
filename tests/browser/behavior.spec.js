@@ -3,6 +3,7 @@ import {
   BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
@@ -26,6 +27,90 @@ test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.reload();
   await expect(cardWithText(page, 'A persistent thought')).toBeVisible();
   expect(page.url()).toBe(boardUrl);
+});
+
+test('keeps a new card draft through Escape, canceled edits, and saved edits', async ({ context, page }) => {
+  const boardId = uniqueBoardId('draft');
+  await seedClient(context, { boardId, board: populatedBoard });
+  await openBoard(page, boardId);
+
+  const input = page.getByRole('textbox');
+  const draft = '  First line\nSecond line  ';
+  await input.fill(draft);
+  await input.press('Escape');
+  await expect(input).toHaveValue(draft);
+
+  const edit = page.getByRole('button', { name: 'Edit card: Clear collaboration' });
+  for (const action of ['Escape', 'Cancel', 'Overlay', 'Save']) {
+    await edit.press('Enter');
+    await expect(input).toHaveValue('Clear collaboration');
+    await input.fill('Updated card');
+    if (action === 'Escape') await input.press('Escape');
+    if (action === 'Cancel') await page.getByRole('button', { name: 'Cancel' }).click();
+    if (action === 'Overlay') await page.locator('#edit-overlay').click({ position: { x: 5, y: 5 } });
+    if (action === 'Save') await page.getByRole('button', { name: /Save to Delta/ }).click();
+    await expect(input).toHaveValue(draft);
+    await expect(page.getByRole('button', { name: /Add to Went Well/ })).toBeEnabled();
+  }
+
+  await expect(page.locator('#delta-cards')).toContainText('Updated card');
+  await expect(cardWithText(page, 'First line')).toHaveCount(0);
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('link', { name: 'Boards' }).click();
+  await expect(input).toHaveValue(draft);
+  await input.press('ControlOrMeta+Enter');
+  await expect(cardWithText(page, 'First line')).toBeVisible();
+  await expect(input).toHaveValue('');
+});
+
+test('keeps unsent text private and recoverable when a peer starts review', async ({ browser, context, page }) => {
+  const boardId = uniqueBoardId('review-drafts');
+  await seedClient(context, { boardId, board: populatedBoard });
+  const peer = await browser.newPage();
+  try {
+    await openBoard(page, boardId);
+    await openBoard(peer, boardId);
+    await waitForParticipants(page, 2);
+    await page.getByRole('button', { name: /I'm ready/ }).click();
+    await peer.getByRole('button', { name: /I'm ready/ }).click();
+
+    const draft = '  Private idea\nfor later  ';
+    const edit = 'Private revision';
+    await page.getByRole('textbox').fill(draft);
+    await page.getByRole('button', { name: 'Edit card: Clear collaboration' }).press('Enter');
+    await page.getByRole('textbox').fill(edit);
+    await peer.getByRole('textbox').fill('Peer idea');
+    peer.once('dialog', dialog => dialog.accept());
+    await peer.getByRole('button', { name: 'Start Review' }).click();
+
+    await expect(page.locator('#phase-chip')).toBeFocused();
+    await expect(page.locator('.card-input')).toBeHidden();
+    await expect(page.locator('#card-input-text')).toHaveValue('');
+    await expect(page.locator('#edit-overlay')).toBeHidden();
+    const newCard = page.getByRole('textbox', { name: 'Unsent new card' });
+    const revision = page.getByRole('textbox', { name: 'Unsent edit' });
+    await expect(newCard).toHaveValue(draft);
+    await expect(revision).toHaveValue(edit);
+    await expect(newCard).not.toBeEditable();
+    await expect(revision).not.toBeEditable();
+    await revision.press('ControlOrMeta+Enter');
+    await expect(peer.getByRole('textbox')).toHaveValue('Peer idea');
+    for (const participant of [page, peer]) {
+      await expect(cardWithText(participant, 'Clear collaboration')).toBeVisible();
+      const stored = await participant.evaluate(id => localStorage.getItem(`deltaboard-${id}`), boardId);
+      expect(JSON.parse(stored).cards).toEqual(populatedBoard.cards);
+    }
+
+    await page.getByRole('button', { name: 'Discard unsent text' }).click();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await expect(page.locator('#phase-chip')).toBeFocused();
+    for (const participant of [page, peer]) {
+      await participant.getByRole('link', { name: 'Boards' }).click();
+      await expect(participant).toHaveURL('/');
+    }
+  } finally {
+    await peer.close();
+  }
 });
 
 test('synchronizes cards, ownership, edits, votes, and deletion', async ({ browser, isMobile }) => {
@@ -96,6 +181,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await peer.getByRole('button', { name: /I'm ready/ }).click();
     await expect(owner.locator('#quorum-banner-wrapper')).toHaveClass(/visible/);
 
+    await owner.getByRole('textbox').fill('Not for export');
     owner.on('dialog', dialog => dialog.accept());
     await owner.getByRole('button', { name: 'Start Review' }).click();
     await expect(peer.locator('#phase-chip')).toBeVisible();
@@ -111,6 +197,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     expect(content).toContain(`# ${boardId}`);
     expect(content).toContain('- Ready to export (1 vote)');
     expect(content).toContain('## Delta\n\n_No cards._');
+    expect(content).not.toContain('Not for export');
   } finally {
     await ownerContext.close();
     await peerContext.close();

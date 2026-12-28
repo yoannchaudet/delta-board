@@ -439,6 +439,17 @@ footer:has(.attribution) {
 }
 
 /* Card Input Section */
+.private-drafts:not([hidden]) {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-md);
+    justify-items: start;
+}
+
+.private-drafts label {
+    width: 100%;
+}
+
 .card-input {
     grid-column: 1 / -1;
     background-color: var(--color-white);
