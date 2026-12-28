@@ -20,7 +20,7 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 
 - **Real-time collaboration** via WebSockets
 - **Persistent local storage** - Your boards survive browser restarts
-- **Voting system** - Prioritize what matters most
+- **Voting system** - Saved boards, clones, review, and Markdown export count only votes on visible cards
 - **Card ownership** - Edit your own cards, vote on anyone's
 - **Export to Markdown** - Archive your retrospectives
 - **No accounts** - Anonymous, instant access

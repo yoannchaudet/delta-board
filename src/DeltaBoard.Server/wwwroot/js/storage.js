@@ -5,7 +5,7 @@ const CLIENT_ID_KEY = 'deltaboard-client-id';
 
 /**
  * Get all boards from localStorage
- * @returns {Array<{id: string, cardCount: number, lastModified: number|null}>} Boards sorted by most recent
+ * @returns {Array<{id: string, cardCount: number, voteCount: number, phase: string, lastModified: number|null}>} Boards sorted by most recent
  */
 export function getAllBoards() {
     const boards = [];
@@ -34,14 +34,15 @@ export function getAllBoards() {
                 lastModified = Math.max(...data.cards.map(c => c.createdAt || 0));
             }
 
-            const cardCount = data.cards.filter(c => !c.isDeleted).length;
+            const visibleCards = data.cards.filter(card => !card.isDeleted);
+            const visibleCardIds = new Set(visibleCards.map(card => card.id));
             const voteCount = Array.isArray(data.votes)
-                ? data.votes.filter(v => !v.isDeleted).length
+                ? data.votes.filter(vote => !vote.isDeleted && visibleCardIds.has(vote.cardId)).length
                 : 0;
 
             boards.push({
                 id: boardId,
-                cardCount,
+                cardCount: visibleCards.length,
                 voteCount,
                 phase: data.phase || 'forming',
                 lastModified

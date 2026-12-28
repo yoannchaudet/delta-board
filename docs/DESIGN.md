@@ -42,6 +42,10 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+The home page counts only active votes on non-deleted cards, including when a clone
+keeps votes. It leaves card and vote tombstones intact for synchronization and uses
+all card timestamps, including those of deleted cards, to sort boards by activity.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:
