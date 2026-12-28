@@ -13,6 +13,14 @@ Delta Board uses a unified deployment model where the server serves both the Web
 
 This approach simplifies deployment (single artifact), eliminates CORS concerns, and reduces infrastructure complexity.
 
+### Review readiness
+
+During forming, the client uses `participantCount` and `readyCount` from each
+`welcome` and `participantsUpdate` message to update the header and review banner.
+Both use the same [readiness threshold](LIFE_CYCLE.md#quorum) from `quorumNeeded`.
+Joining or leaving can change whether **Start Review** appears, but only a
+participant's confirmation starts review.
+
 ## Operation-Based Design
 
 Delta Board broadcasts atomic operations rather than syncing a single authoritative board snapshot.

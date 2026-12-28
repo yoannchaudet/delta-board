@@ -168,7 +168,6 @@ function initBoard(boardId) {
         onParticipantsUpdate: (participantCount, readyCount, syncForClientId) => {
             console.log(`Participants: ${participantCount}, Ready: ${readyCount}`);
             updatePresence(participantCount, readyCount);
-            updateQuorumBanner(participantCount, readyCount);
 
             // If a new client joined, send them our state
             if (syncForClientId) {
@@ -276,16 +275,6 @@ function initBoard(boardId) {
         enterReviewPhase();
     });
 
-    function updateQuorumBanner(participantCount, readyCount) {
-        if (currentPhase === 'reviewing') {
-            quorumWrapper.classList.remove('visible');
-            return;
-        }
-        const needed = quorumNeeded(participantCount);
-        const reached = participantCount > 0 && readyCount >= needed;
-        quorumWrapper.classList.toggle('visible', reached);
-    }
-
     function enterReviewPhase() {
         const activeElement = document.activeElement;
         const shouldMoveFocus = document.querySelector('.card-input').contains(activeElement)
@@ -306,7 +295,7 @@ function initBoard(boardId) {
         readyBtn.style.display = 'none';
 
         // Hide ready count from presence
-        document.getElementById('ready-count').innerHTML = '';
+        document.getElementById('ready-count').hidden = true;
 
         // Show phase chip and export button
         const phaseChip = document.getElementById('phase-chip');
@@ -769,7 +758,7 @@ function animateNumber(numEl, value) {
 }
 
 /**
- * Update presence display (participant count + ready count)
+ * Update presence and review availability from the same participant counts.
  * @param {number} participantCount
  * @param {number} readyCount
  */
@@ -777,26 +766,17 @@ function updatePresence(participantCount, readyCount) {
     const el = document.getElementById('participant-count');
     const numEl = document.getElementById('participant-number');
     const readyEl = document.getElementById('ready-count');
+    const showReadiness = participantCount > 0 && currentPhase !== 'reviewing';
+    const needed = quorumNeeded(participantCount);
 
-    if (participantCount > 0) {
-        animateNumber(numEl, participantCount);
-
-        if (readyCount > 0 && currentPhase !== 'reviewing') {
-            // Build ready count with animatable number span
-            let readyNumEl = readyEl.querySelector('.ready-number');
-            if (!readyNumEl) {
-                readyEl.innerHTML = ' \u00b7 <span class="ready-number"></span> ready';
-                readyNumEl = readyEl.querySelector('.ready-number');
-            }
-            animateNumber(readyNumEl, readyCount);
-        } else {
-            readyEl.innerHTML = '';
-        }
-
-        el.style.display = '';
-    } else {
-        el.style.display = 'none';
+    el.style.display = participantCount > 0 ? '' : 'none';
+    readyEl.hidden = !showReadiness;
+    if (participantCount > 0) animateNumber(numEl, participantCount);
+    if (showReadiness) {
+        animateNumber(readyEl.querySelector('.ready-number'), readyCount);
+        document.getElementById('review-needed').textContent = needed;
     }
+    document.getElementById('quorum-banner-wrapper').classList.toggle('visible', showReadiness && readyCount >= needed);
 }
 
 /**
@@ -837,7 +817,6 @@ function updateConnectionStatus(el, state) {
     if (state === 'closed') {
         updatePresence(0, 0);
         document.getElementById('ready-btn').style.display = 'none';
-        document.getElementById('quorum-banner-wrapper').classList.remove('visible');
     } else if (state === 'ready' && currentPhase !== 'reviewing') {
         document.getElementById('ready-btn').style.display = '';
     }
