@@ -7,16 +7,11 @@ reports the revision ready, Korrigan updates the `previous` and `current` tags
 in Azure Container Registry (ACR). The workflow then checks public HTTPS and
 WebSocket connections. A failed check doesn't roll back the deployment.
 
-For a new installation or a change to the workflow identity, see
-[Set up Azure and Korrigan](AZURE_SETUP.md).
+Routine deployments don't require the Korrigan CLI or a Terraform apply.
+For a [new installation](AZURE_SETUP.md#new-installation), configure the
+workflow identity and grant deployment access before pushing to `main`.
 
 ## Run the workflow manually
-
-To check Azure sign-in without deploying, run:
-
-```sh
-gh workflow run deploy.yml --ref main -f verify_identity=true
-```
 
 To test and deploy the latest commit on `main`, run:
 
@@ -26,6 +21,16 @@ gh workflow run deploy.yml --ref main -f verify_identity=false
 
 If the image artifact expires after one day, rerun all jobs for the latest
 commit. Only this workflow should publish to `acrmavensoulstudiowus2.azurecr.io/delta-board`.
+
+To test Azure sign-in without deploying (the default for manual runs), run:
+
+```sh
+gh workflow run deploy.yml --ref main -f verify_identity=true
+```
+
+The `verify` job tests sign-in, not permission to update the app or publish
+images. To [check the configuration](AZURE_SETUP.md#check-federation) without
+running a job, use `korrigan consumer verify` with `--github`.
 
 ## Recover from a failed deployment
 
@@ -77,7 +82,7 @@ recover it before applying changes.
 
 Use PowerShell 7.4 or later, Azure CLI, and Terraform 1.11 or later in the
 1.x series. In `infra/terraform/terraform.tfvars`, set `deployment_principal_id`
-to the [workflow identity's object ID](AZURE_SETUP.md#existing-deployment)
+to the [workflow identity's object ID](AZURE_SETUP.md#look-up-the-workflow-identity)
 in UUID format, not its client ID. Terraform rejects `null`.
 
 From the repository root, sign in and review the plan:

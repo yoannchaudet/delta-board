@@ -86,9 +86,10 @@ after 10 seconds of inactivity. A smoke test checks the public version, two
 participants on the same board, and `pong` after Azure reports readiness.
 Presence updates can arrive before `pong` without extending the test timeout.
 
-During [initial setup](AZURE_SETUP.md), Bicep creates only the state backend
-in `rg-delta-board-foundation`. Terraform requires the Korrigan workflow
-identity's object ID from the first plan. The `-AppOnly` step creates
+During [initial setup](AZURE_SETUP.md#new-installation), Bicep creates only the
+state backend in `rg-delta-board-foundation`. Korrigan registers the workflow
+identity. The `verify` job tests Azure sign-in without deployment grants.
+Terraform requires the identity's object ID from the first plan. The `-AppOnly` step creates
 `rg-delta-board` and starts the app with a public GHCR image and a system-assigned
 identity. The full plan grants that identity read access to the private
 repository and lets the workflow deploy and manage images only in the
