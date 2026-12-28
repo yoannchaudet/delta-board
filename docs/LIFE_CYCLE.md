@@ -15,6 +15,7 @@ This is the writing and voting phase.
 Participants can:
 
 - Create, edit, and delete their own cards
+- Select **Move to Delta** or **Move to What Went Well** on their own cards without changing their draft or losing votes
 - Vote on cards, following product rules such as no self-voting
 - Mark themselves as ready to move to discussion
 

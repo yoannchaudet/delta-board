@@ -24,6 +24,7 @@ Key properties:
 - Operations are idempotent via a unique `opId`
 - Senders do not wait for acknowledgments; operations are eventually consistent
 - Card edits use a per card monotonically increasing `rev` so late operations cannot overwrite newer ones
+- A move uses the existing `edit` operation to change the column. The card keeps its ID, text, author, and votes.
 - Vote state converges with an LWW boolean per (cardId, voterId) using a monotonic rev
 
 CRDTs may be used as a future implementation detail, but the current design relies on simple idempotency, retries, and per entity revisions.

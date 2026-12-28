@@ -73,6 +73,55 @@ test('synchronizes cards, ownership, edits, votes, and deletion', async ({ brows
   }
 });
 
+test('moves an owned card with its votes and leaves the draft intact', async ({
+  browser, context, page, isMobile
+}) => {
+  const boardId = uniqueBoardId('move');
+  const peerContext = await browser.newContext();
+  await seedClient(context, { clientId: 'client-owner' });
+  await seedClient(peerContext, { clientId: 'client-peer' });
+  const peer = await peerContext.newPage();
+
+  try {
+    await openBoard(page, boardId);
+    await openBoard(peer, boardId);
+    await waitForParticipants(page, 2);
+
+    const input = page.locator('#card-input-text');
+    await input.fill('Shared thought');
+    await input.press('ControlOrMeta+Enter');
+    const card = cardWithText(page, 'Shared thought');
+    const cardId = await card.getAttribute('data-card-id');
+    const peerCard = cardWithText(peer, 'Shared thought');
+    await peerCard.getByTitle('Vote').click();
+    await expect(card.locator('.card-votes')).toHaveText('1');
+    await expect(peerCard.getByRole('button', { name: /Move to/ })).toHaveCount(0);
+
+    await input.fill('Unfinished draft');
+    const move = card.getByRole('button', { name: 'Move to Delta' });
+    if (isMobile) await move.tap();
+    else await move.press('Enter');
+
+    const moveBack = page.locator('#delta-cards').getByRole('button', {
+      name: 'Move to What Went Well: Shared thought'
+    });
+    if (!isMobile) await expect(moveBack).toBeFocused();
+    await expect(page.locator('#app-announcer')).toHaveText('Card moved to Delta.');
+    await expect(page.locator('#edit-overlay')).toBeHidden();
+    await expect(input).toHaveValue('Unfinished draft');
+    await expect(peer.locator('#delta-cards .card')).toHaveAttribute('data-card-id', cardId);
+    await expect(peerCard.locator('.card-votes')).toHaveAttribute('aria-pressed', 'true');
+
+    if (isMobile) await moveBack.tap();
+    else await page.keyboard.press('Space');
+    await expect(peer.locator('#well-cards .card')).toHaveAttribute('data-card-id', cardId);
+    await expect(card.locator('.card-votes')).toHaveText('1');
+    await expect(input).toHaveValue('Unfinished draft');
+  } finally {
+    await peerContext.close();
+  }
+});
+
 test('reaches quorum, freezes review, and exports ordered markdown', async ({ browser }) => {
   const boardId = uniqueBoardId('review');
   const ownerContext = await browser.newContext();
@@ -100,6 +149,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await owner.getByRole('button', { name: 'Start Review' }).click();
     await expect(peer.locator('#phase-chip')).toBeVisible();
     await expect(peer.locator('.card-input')).toBeHidden();
+    await expect(owner.getByRole('button', { name: /Move to/ })).toHaveCount(0);
 
     const downloadPromise = owner.waitForEvent('download');
     await owner.getByRole('button', { name: /Export Markdown/ }).click();

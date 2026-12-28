@@ -377,47 +377,34 @@ function initBoard(boardId) {
         cardInputText.classList.remove('aim-delta');
     });
 
-    // Card input: submit handlers
-    function submitCard(column) {
-        const text = cardInputText.value.trim();
-        if (!text) return;
+    function saveCard(column, text, existingCard) {
+        if (state.phase !== 'forming') return false;
 
-        let op;
-        if (editingCard) {
-            // Editing existing card
-            op = {
-                type: 'cardOp',
-                action: 'edit',
-                phase: state.phase,
-                cardId: editingCard.id,
-                column: column,
-                text: text,
-                authorId: editingCard.authorId,
-                rev: editingCard.rev + 1,
-                isDeleted: false
-            };
-        } else {
-            // Creating new card
-            const card = createCard(column, text, connection.getClientId());
-            op = {
-                type: 'cardOp',
-                action: 'create',
-                phase: state.phase,
-                cardId: card.id,
-                column: card.column,
-                text: card.text,
-                authorId: card.authorId,
-                rev: card.rev,
-                isDeleted: card.isDeleted
-            };
-        }
+        const card = existingCard ?? createCard(column, text, connection.getClientId());
+        const op = {
+            type: 'cardOp',
+            action: existingCard ? 'edit' : 'create',
+            phase: state.phase,
+            cardId: card.id,
+            column,
+            text,
+            authorId: card.authorId,
+            rev: existingCard ? card.rev + 1 : card.rev,
+            isDeleted: false
+        };
 
         if (!validateLocalCardOp(op, state, state.phase, connection.getClientId())) {
-            return;
+            return false;
         }
         applyCardOpAndPersist(op);
         const opId = connection.broadcast(op);
         dedup.markSeen(opId);
+        return true;
+    }
+
+    function submitCard(column) {
+        const text = cardInputText.value.trim();
+        if (!text || !saveCard(column, text, editingCard)) return;
 
         const wasEditing = Boolean(editingCard);
         clearEditingState();
@@ -594,7 +581,6 @@ function initBoard(boardId) {
         body.appendChild(voteBtn);
         el.appendChild(body);
 
-        // Card actions (edit/delete) at bottom - only for own cards
         if (isOwnCard) {
             const actions = document.createElement('div');
             actions.className = 'card-actions';
@@ -609,6 +595,20 @@ function initBoard(boardId) {
                 handleEditCard(card);
             });
 
+            const destination = card.column === 'well' ? 'delta' : 'well';
+            const destinationName = destination === 'well' ? 'What Went Well' : 'Delta';
+            const moveBtn = document.createElement('button');
+            moveBtn.className = 'btn-card-action btn-move';
+            moveBtn.textContent = `Move to ${destinationName}`;
+            moveBtn.dataset.focusAction = 'move';
+            moveBtn.setAttribute('aria-label', `Move to ${destinationName}: ${card.text}`);
+            moveBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (saveCard(destination, card.text, card)) {
+                    announce(`Card moved to ${destinationName}.`);
+                }
+            });
+
             const deleteBtn = document.createElement('button');
             deleteBtn.className = 'btn-card-action btn-delete';
             deleteBtn.textContent = 'Delete';
@@ -620,6 +620,7 @@ function initBoard(boardId) {
             });
 
             actions.appendChild(editBtn);
+            actions.appendChild(moveBtn);
             actions.appendChild(deleteBtn);
             el.appendChild(actions);
         }

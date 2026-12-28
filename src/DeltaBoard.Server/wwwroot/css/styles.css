@@ -819,9 +819,10 @@ button.card-votes:active {
     background-color: var(--color-overlay-medium);
 }
 
-/* Card action buttons (edit/delete) */
+/* Card action buttons */
 .card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-xs);
     max-height: 0;
     opacity: 0;
@@ -832,9 +833,17 @@ button.card-votes:active {
 
 .card:hover .card-actions,
 .card:focus-within .card-actions {
-    max-height: 2rem;
+    max-height: 7rem;
     opacity: 1;
     margin-top: 0;
+}
+
+.card:focus-within .card-actions {
+    overflow: visible;
+}
+
+.edit-overlay.active + .board .btn-move {
+    display: none;
 }
 
 .btn-card-action {
@@ -982,7 +991,7 @@ button.card-votes:active {
 
 @media (hover: none), (pointer: coarse) {
     .card-actions {
-        max-height: 2rem;
+        max-height: none;
         opacity: 1;
         margin-top: 0;
     }
