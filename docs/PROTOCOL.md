@@ -454,13 +454,16 @@ In `syncState`, `isDeleted: true` represents a removed vote tombstone.
 
 ### Merge Rules
 
-Cards and votes share the same LWW merge rule:
+When both snapshots are in `forming`, cards and votes share the same LWW merge rule:
 
 - For each entity (card by `id`, vote by `(cardId, voterId)`), keep the highest `rev`
 - If `rev` is equal, compare the entity owner id (card: `authorId`, vote: `voterId`) lexicographically; higher wins
 - If `rev` and owner id are equal, `isDeleted: true` wins to prevent resurrection
 
-Phase is monotonic: `reviewing` overrides `forming` whenever states are merged.
+A client in `forming` adopts the first `reviewing` snapshot in full, including
+its card order and vote tombstones. This ends the join window immediately.
+The client discards buffered writes and broadcasts only the frozen snapshot.
+A client in `reviewing` ignores all later snapshots, including other reviews.
 
 Clients may receive multiple `syncState` responses when joining.
 For a stable initial view, clients should wait a short join window (for example, 1-2 seconds) to collect snapshots before using the board.
@@ -473,7 +476,8 @@ If no client with intact local state reconnects, the board state cannot be recov
 Phase is enforced by clients:
 
 - Clients include their current phase in every operation
-- If a client is in reviewing and receives an operation with phase forming, it must reject it
+- Clients accept card and vote operations only when both the local phase and the operation phase are `forming`
+- Before applying a `phaseChanged` transition to `reviewing`, clients finish merging any snapshots and operations already received while forming
 
 The transition is monotonic and idempotent.
 
@@ -493,7 +497,7 @@ Clients must validate outgoing and incoming operations:
 - For cards: clients set `rev = (max rev seen for that card) + 1` when editing or deleting.
 - For votes: clients set `rev = (max rev seen for that (cardId, voterId)) + 1` when adding or removing.
 - Clients SHOULD persist current card/vote `rev` values as part of local state so reloads do not reset counters.
-- On join, clients SHOULD buffer incoming operations while collecting `syncState`, then apply buffered ops after the join-time merge completes.
+- On join, clients SHOULD buffer incoming card and vote operations while collecting `syncState`, then apply them only if the merged board is still in `forming`.
 - `syncState` SHOULD be targeted using `targetClientId`. Broadcasting a `syncState` (omitting `targetClientId`) should only be done once after the join-time merge window completes.
 
 ## Client Identity

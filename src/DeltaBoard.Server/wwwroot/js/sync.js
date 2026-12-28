@@ -55,8 +55,17 @@ export function createSyncManager(getLocalState, callbacks) {
      * @param {BoardState} state
      */
     function handleSyncState(state) {
+        if (!Array.isArray(state?.cards) || !Array.isArray(state.votes)) {
+            console.warn('Ignoring incomplete board snapshot');
+            return;
+        }
+
         if (isSyncing) {
             receivedStates.push(state);
+            // Stop accepting edits as soon as we learn the board is frozen.
+            if (state.phase === 'reviewing') {
+                completeSync();
+            }
         } else {
             // Late syncState - merge immediately
             const local = getLocalState() || createEmptyState();
@@ -106,8 +115,8 @@ export function createSyncManager(getLocalState, callbacks) {
         // Broadcast our merged state once after the join window completes
         callbacks.onBroadcastState(finalState);
 
-        // Apply buffered operations
-        const ops = bufferedOps;
+        // Operations queued while forming cannot modify a frozen snapshot.
+        const ops = finalState.phase === 'forming' ? bufferedOps : [];
         bufferedOps = [];
         receivedStates = [];
 

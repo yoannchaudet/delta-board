@@ -126,9 +126,10 @@ function initBoard(boardId) {
             onStateReady: (newState) => {
                 const wasForming = state.phase === 'forming';
                 state = newState;
-                persistAndRender();
                 if (wasForming && state.phase === 'reviewing') {
                     enterReviewPhase();
+                } else {
+                    persistAndRender();
                 }
             },
             onBroadcastState: (stateToSend) => {
@@ -224,6 +225,8 @@ function initBoard(boardId) {
                     return;
                 }
                 if (message.phase === 'reviewing') {
+                    // Include snapshots and operations received before the transition.
+                    syncManager.completeSync();
                     enterReviewPhase();
                 }
                 return;
@@ -272,6 +275,7 @@ function initBoard(boardId) {
         if (!confirm('Start the review phase?\n\nThis cannot be undone. Columns and votes will be frozen for all participants.')) {
             return;
         }
+        syncManager.completeSync();
         connection.broadcast({ type: 'phaseChanged', phase: 'reviewing' });
         enterReviewPhase();
     });

@@ -107,6 +107,22 @@ describe('validation', () => {
         expect(validateIncomingPhaseChange(op, 'forming')).toBe(true);
     });
 
+    it('rejects local and incoming writes even when labeled reviewing', () => {
+        const state = { ...baseState(), phase: 'reviewing' };
+        const card = {
+            type: 'cardOp', action: 'edit', opId: 'op-edit', phase: 'reviewing',
+            cardId: 'card-1', senderId: 'client-1', authorId: 'client-1', text: 'Late', rev: 3
+        };
+        const vote = {
+            type: 'vote', action: 'remove', opId: 'op-remove', phase: 'reviewing',
+            cardId: 'card-1', senderId: 'client-2', voterId: 'client-2', rev: 4
+        };
+        expect(validateIncomingCardOp(card, state, state.phase)).toBe(false);
+        expect(validateLocalCardOp(card, state, state.phase, card.authorId)).toBe(false);
+        expect(validateIncomingVoteOp(vote, state, state.phase)).toBe(false);
+        expect(validateLocalVoteOp(vote, state, state.phase, vote.voterId)).toBe(false);
+    });
+
     it('rejects local card ops when authorId does not match clientId', () => {
         const state = baseState();
         const op = {

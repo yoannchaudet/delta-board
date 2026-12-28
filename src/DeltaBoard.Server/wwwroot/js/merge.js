@@ -101,13 +101,21 @@ export function mergePhase(local, remote) {
  * @returns {{ state: BoardState, changed: boolean }}
  */
 export function mergeState(local, remote) {
-    let changed = false;
-
-    // Merge phase
-    const mergedPhase = mergePhase(local.phase, remote.phase);
-    if (mergedPhase !== local.phase) {
-        changed = true;
+    // A review freezes the whole snapshot, not just the phase.
+    if (local.phase === 'reviewing') {
+        return { state: local, changed: false };
     }
+
+    const mergedPhase = mergePhase(local.phase, remote.phase);
+    const mergedVersion = Math.max(local.version || 1, remote.version || 1);
+    if (mergedPhase === 'reviewing') {
+        return {
+            state: { version: mergedVersion, phase: mergedPhase, cards: remote.cards, votes: remote.votes },
+            changed: true
+        };
+    }
+
+    let changed = false;
 
     // Merge cards - build a map for efficient lookup
     const cardMap = new Map();
@@ -150,9 +158,6 @@ export function mergeState(local, remote) {
             changed = true;
         }
     }
-
-    // Use the higher version (or default to 1)
-    const mergedVersion = Math.max(local.version || 1, remote.version || 1);
 
     return {
         state: {
