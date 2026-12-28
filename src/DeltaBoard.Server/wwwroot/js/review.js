@@ -17,8 +17,16 @@ function formatCardMarkdown(state, card) {
     const voteLabel = votes === 1 ? '1 vote' : `${votes} votes`;
     const lines = card.text.split(/\r\n?|\n/).map(escapeCardLine);
     lines[0] += ` (${voteLabel})`;
+
+    // CommonMark treats a hard-break backslash at the end of a paragraph as literal text.
+    let trailingBreaks = 0;
+    while (lines.length > 1 && /^[ \t]*$/.test(lines.at(-1))) {
+        lines.pop();
+        trailingBreaks++;
+    }
+
     // A Markdown hard break and two spaces keep each continuation in the same list item.
-    return `- ${lines.join('\\\n  ')}\n`;
+    return `- ${lines.join('\\\n  ')}${'<br>'.repeat(trailingBreaks)}\n`;
 }
 
 export function generateMarkdown(boardId, state) {

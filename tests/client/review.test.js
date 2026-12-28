@@ -86,6 +86,21 @@ describe('review presentation', () => {
 `);
     });
 
+    it('preserves trailing line breaks without leaving a terminal backslash', () => {
+        const markdown = generateMarkdown('test-board', {
+            cards: [
+                { id: 'one', column: 'delta', text: 'One\n' },
+                { id: 'two', column: 'delta', text: 'Two\nLast line\r\n\r\n' }
+            ],
+            votes: []
+        });
+
+        expect(markdown).toContain(
+            '- One (0 votes)<br>\n' +
+            '- Two (0 votes)\\\n  Last line<br><br>\n'
+        );
+    });
+
     it('escapes inline markup and literal backslashes without changing ordinary punctuation', () => {
         const text = 'R&D: v1.2 (on-call)!\\\n**bold** _em_ ~~old~~ `code` [link](url) <br> &amp; |';
         const markdown = generateMarkdown('test-board', {

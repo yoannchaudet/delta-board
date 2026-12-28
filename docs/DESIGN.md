@@ -46,7 +46,8 @@ When the schema changes in the future, clients can migrate or reset boards with 
 
 The client escapes Markdown syntax in card text only at export time. It uses
 hard line breaks and indents continuation lines to keep each card in one list
-item, with the vote count on the first line.
+item, with the vote count on the first line. It uses `<br>` for trailing line
+breaks because CommonMark treats a final backslash as literal text.
 
 ## URL Format
 
