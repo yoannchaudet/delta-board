@@ -109,6 +109,11 @@ function initBoard(boardId) {
     let isReady = false;
     const readyBtn = document.getElementById('ready-btn');
 
+    const nextTopicBtn = document.getElementById('next-topic-btn');
+    const topicPosition = document.getElementById('topic-position');
+    let reviewTopics = [];
+    let topicIndex = -1;
+
     // Load persisted state or create empty (and persist immediately for new boards)
     let state = loadBoard(boardId);
     if (!state) {
@@ -313,6 +318,7 @@ function initBoard(boardId) {
         phaseChip.style.display = '';
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
         document.getElementById('download-btn').style.display = '';
+        document.getElementById('review-topics').hidden = false;
 
         renderBoard();
         announce('Review phase started. Cards and votes are now frozen.');
@@ -321,6 +327,24 @@ function initBoard(boardId) {
             phaseChip.tabIndex = -1;
             phaseChip.focus();
         }
+    }
+
+    nextTopicBtn.addEventListener('click', () => {
+        const topic = reviewTopics[topicIndex + 1];
+        if (!topic) return;
+
+        showTopic(topicIndex + 1);
+        topic.focus({ preventScroll: true });
+        topic.scrollIntoView({ block: 'center' });
+    });
+
+    function showTopic(index) {
+        reviewTopics[topicIndex]?.removeAttribute('aria-current');
+        topicIndex = index;
+        reviewTopics[index]?.setAttribute('aria-current', 'step');
+        const count = reviewTopics.length;
+        topicPosition.textContent = count ? `${index + 1} of ${count}` : 'No topics';
+        nextTopicBtn.disabled = index + 1 >= count;
     }
 
     document.getElementById('download-btn').addEventListener('click', () => {
@@ -490,8 +514,18 @@ function initBoard(boardId) {
 
     function renderBoard() {
         const focusedCardAction = getFocusedCardAction();
+        const topic = reviewTopics[topicIndex];
+        const restoreTopicFocus = topic === document.activeElement;
         renderColumn(wellCardsEl, 'well');
         renderColumn(deltaCardsEl, 'delta');
+        if (state.phase === 'reviewing') {
+            // Sync can replace the cards. Keep the same topic in the new rendered order.
+            reviewTopics = [...document.querySelectorAll('.cards .card')];
+            showTopic(reviewTopics.findIndex(card => card.dataset.cardId === topic?.dataset.cardId));
+            if (restoreTopicFocus) {
+                reviewTopics[topicIndex]?.focus({ preventScroll: true });
+            }
+        }
         if (focusedCardAction) {
             focusCardAction(focusedCardAction.cardId, focusedCardAction.action);
         }
@@ -552,6 +586,7 @@ function initBoard(boardId) {
         const isReviewing = state.phase === 'reviewing';
 
         if (isReviewing) {
+            el.tabIndex = -1;
             // Static vote count display
             const voteBadge = document.createElement('span');
             voteBadge.className = 'card-votes';

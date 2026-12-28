@@ -28,6 +28,7 @@ Participants can:
 
 - Read cards
 - See votes
+- Select **Next topic** to focus each ranked card privately, from **What Went Well** through **Delta**
 - Discuss each item with the group
 
 During this phase:

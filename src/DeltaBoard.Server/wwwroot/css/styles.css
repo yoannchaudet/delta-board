@@ -380,6 +380,31 @@ footer:has(.attribution) {
     background-color: var(--color-well-dark-hover);
 }
 
+.review-topics:not([hidden]) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    position: sticky;
+    bottom: var(--space-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    background-color: var(--color-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-surface);
+    padding: var(--space-sm) var(--space-md);
+    font-size: var(--font-size-sm);
+}
+
+.review-topics button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.card[aria-current="step"] {
+    outline: var(--focus-outline-width) var(--focus-outline-style) var(--color-focus-ring);
+    outline-offset: var(--focus-outline-offset);
+}
+
 /* Error overlay */
 .error-overlay {
     flex: 1;

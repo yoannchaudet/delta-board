@@ -28,6 +28,12 @@ Key properties:
 
 CRDTs may be used as a future implementation detail, but the current design relies on simple idempotency, retries, and per entity revisions.
 
+### Review navigation
+
+**Next topic** follows the rendered cards in **What Went Well**, then **Delta**.
+The client keeps the current topic in memory and restores it by card ID when
+sync redraws the board. Navigation doesn't change board data or Markdown exports.
+
 ## Technology Stack
 
 - **Server**: C# / .NET (ASP.NET Core with WebSocket support)

@@ -3,6 +3,7 @@ import {
   BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
@@ -88,6 +89,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await waitForParticipants(owner, 2);
 
     await owner.locator('#card-input-text').fill('Ready to export');
+    await expect(owner.locator('#next-topic-btn')).toBeHidden();
     await owner.getByRole('button', { name: /Add to Went Well/ }).click();
     await expect(cardWithText(peer, 'Ready to export')).toBeVisible();
     await peer.getByTitle('Vote').click();
@@ -100,6 +102,12 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await owner.getByRole('button', { name: 'Start Review' }).click();
     await expect(peer.locator('#phase-chip')).toBeVisible();
     await expect(peer.locator('.card-input')).toBeHidden();
+
+    await owner.getByRole('button', { name: 'Next topic' }).click();
+    await expect(cardWithText(owner, 'Ready to export')).toBeFocused();
+    await expect(owner.locator('#topic-position')).toHaveText('1 of 1');
+    await expect(peer.locator('#topic-position')).toHaveText('0 of 1');
+    await expect(peer.getByRole('button', { name: 'Next topic' })).toBeEnabled();
 
     const downloadPromise = owner.waitForEvent('download');
     await owner.getByRole('button', { name: /Export Markdown/ }).click();
@@ -115,6 +123,49 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await ownerContext.close();
     await peerContext.close();
   }
+});
+
+test('advances through visible review topics in rendered order by keyboard', async ({ browserName, context, page }) => {
+  const boardId = uniqueBoardId('topics');
+  const [well, delta] = populatedBoard.cards;
+  await seedClient(context, {
+    boardId,
+    board: {
+      ...populatedBoard,
+      phase: 'reviewing',
+      cards: [
+        delta,
+        { ...well, id: 'deleted', isDeleted: true },
+        { ...well, id: 'unranked', text: 'No votes' },
+        well
+      ]
+    }
+  });
+  await openBoard(page, boardId);
+
+  const next = page.getByRole('button', { name: 'Next topic' });
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await next.focus();
+  for (const [index, text] of [well.text, 'No votes', delta.text].entries()) {
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(cardWithText(page, text)).toBeFocused();
+    await expect(page.locator('.card[aria-current="step"]')).toContainText(text);
+    await expect(page.locator('#topic-position')).toHaveText(`${index + 1} of 3`);
+    if (index < 2) await page.keyboard.press(tab);
+  }
+  await expect(next).toBeDisabled();
+});
+
+test('disables topic navigation for an empty review', async ({ context, page }) => {
+  const boardId = uniqueBoardId('empty-review');
+  await seedClient(context, {
+    boardId,
+    board: { version: 1, phase: 'reviewing', cards: [], votes: [] }
+  });
+  await openBoard(page, boardId);
+  await expect(page.locator('#topic-position')).toHaveText('No topics');
+  await expect(page.getByRole('button', { name: 'Next topic' })).toBeDisabled();
 });
 
 test('rejects a duplicate browser identity with a friendly error', async ({ context }) => {
