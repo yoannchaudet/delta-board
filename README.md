@@ -132,10 +132,9 @@ Select **© 2026 Maven Soul Studio** in the footer to see the UTC build time,
 the commit on GitHub, and the license. Release images show the release version instead.
 
 Automatic cleanup targets five private images, including `current` and
-`previous`. GitHub releases run independently. Before provisioning with Terraform, get
-the workflow identity's object ID from [Azure and Korrigan setup](docs/AZURE_SETUP.md#register-the-workflow-with-korrigan).
-See the [deployment guide](docs/DEPLOYMENT.md) for manual deployments, rollback,
-and image retention.
+`previous`. GitHub releases run independently. See the [deployment guide](docs/DEPLOYMENT.md)
+for manual deployments, rollback, and image retention. For a new installation,
+[set up Azure and Korrigan](docs/AZURE_SETUP.md#new-installation) first.
 
 ## Releases
 

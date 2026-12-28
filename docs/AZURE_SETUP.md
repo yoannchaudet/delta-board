@@ -2,21 +2,13 @@
 
 ## Existing deployment
 
-For [routine infrastructure changes](DEPLOYMENT.md#maintain-the-infrastructure),
-reuse the workflow identity's object ID as `deployment_principal_id`. You
-don't need to run Korrigan if you've saved the ID in `terraform.tfvars`.
+For [routine deployments and rollbacks](DEPLOYMENT.md), use GitHub Actions.
+You don't need the Korrigan CLI. For [infrastructure changes](DEPLOYMENT.md#maintain-the-infrastructure),
+reuse `deployment_principal_id` in `infra/terraform/terraform.tfvars`.
 
-To inspect the workflow identity or [OIDC subject](#configure-the-github-oidc-subject),
-sign in to Korrigan and use the IDs for the `Delta Board` project and its
-`DeltaBoard` workflow:
-
-```powershell
-korrigan project list
-korrigan consumer list PROJECT_ID
-korrigan consumer setup PROJECT_ID OBJECT_ID
-```
-
-`korrigan consumer setup` displays the configuration without changing it.
+To recover the object ID, [look up the workflow identity](#look-up-the-workflow-identity).
+If you're troubleshooting sign-in, use that ID to [check federation](#check-federation).
+Don't repeat the bootstrap or register another identity.
 
 ## New installation
 
@@ -29,7 +21,7 @@ workflow need to publish a private image.
 
 Run the commands from the repository root in PowerShell 7.4 or later. Use
 Azure CLI with Bicep and the Container Apps extension, Terraform 1.11 or later
-in the 1.x series, GitHub CLI, and the [Korrigan CLI](https://github.com/yoannchaudet/korrigan#use-the-korrigan-cli).
+in the 1.x series, GitHub CLI, Bash, and the [Korrigan CLI build described below](#look-up-the-workflow-identity).
 The Korrigan service and [shared registry](https://github.com/yoannchaudet/mavensoul.studio-infrastructure)
 must already exist. Pause pushes to `main` until setup finishes.
 
@@ -54,108 +46,113 @@ Bicep stores Terraform state in `rg-delta-board-foundation`. Keep the
 the storage account. If the app already exists but its state is missing,
 stop and recover the state instead of provisioning again.
 
-### Register the workflow with Korrigan
+### Look up the workflow identity
 
-Use the public Korrigan CLI application ID, not the deployment client ID:
+These examples require the [Korrigan CLI changes for workflow verification](https://github.com/yoannchaudet/korrigan/pull/59).
+Until they merge, [build the CLI](https://github.com/yoannchaudet/korrigan/blob/d1692fd1bc53bb447dc9c3c60ee5e7826d654b71/README.md#use-the-korrigan-cli)
+from the PR revision (`d1692fd`), not Korrigan's `main` branch.
+
+In PowerShell, sign in as a Korrigan administrator with the public CLI
+application ID, not the deployment client ID:
 
 ```powershell
 korrigan login --client-id CLI_CLIENT_ID
-korrigan project list
+korrigan project list --json
 ```
 
-Reuse `Delta Board`. Only if it's missing, run `korrigan project create 'Delta Board'`.
-Once the project is ready, use its ID to find the workflow:
+For a new installation, create the project with `korrigan project create 'Delta Board'`
+only if it's missing. Once `readyForSecrets` is `true`, use the `id` of
+`Delta Board` to look up the workflow. All three fields are case-sensitive:
 
 ```powershell
 $project = 'PROJECT_ID'
-korrigan consumer list $project
+$setup = korrigan consumer setup $project `
+  --repository yoannchaudet/delta-board --path .github/workflows/deploy.yml --branch main `
+  --json | ConvertFrom-Json
 ```
 
-If `DeltaBoard` already identifies the workflow below, skip registration.
-If registration is incomplete, resolve it before continuing. Only register a
-new consumer if none exists:
+If the lookup succeeds, skip registration. If it fails, stop unless this is
+a new installation and Korrigan reports `Consumer not found in this project.`
+In that case, register `DeltaBoard` once:
 
 ```powershell
-korrigan consumer register-workflow $project DeltaBoard `
-  --repository yoannchaudet/delta-board --path .github/workflows/deploy.yml --branch main
+$setup = korrigan consumer register-workflow $project DeltaBoard `
+  --repository yoannchaudet/delta-board --path .github/workflows/deploy.yml --branch main `
+  --json | ConvertFrom-Json
 ```
 
-Get the workflow object ID from Korrigan. Terraform uses it to grant deployment access:
+Both commands return the same settings. Use the object ID for Terraform's
+`deployment_principal_id`:
 
 ```powershell
-$consumers = korrigan consumer list $project --json | ConvertFrom-Json
-$deploy = @($consumers | Where-Object {
-  $_.status -ceq 'Succeeded' -and
-  $_.workflow.repository -ceq 'yoannchaudet/delta-board' -and
-  $_.workflow.path -ceq '.github/workflows/deploy.yml' -and
-  $_.workflow.branch -ceq 'main'
-})
-if ($deploy.Count -ne 1) { throw 'Expected one registered deployment workflow.' }
-$objectId = $deploy[0].objectId
-korrigan consumer setup $project $objectId
+if ($LASTEXITCODE -or -not $setup.identity.objectId) { throw 'No confirmed workflow identity.' }
+$objectId = $setup.identity.objectId
+$setup.identity
 ```
 
-Match `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` in [deploy.yml](../.github/workflows/deploy.yml)
-to the login example. Set `AZURE_SUBSCRIPTION_ID` to `$subscription`, not the
-Korrigan identity subscription. Terraform uses `$objectId`, not the client ID.
-Registration doesn't change GitHub or grant access to the app.
+In [deploy.yml](../.github/workflows/deploy.yml), check `AZURE_CLIENT_ID`
+against `clientId` and `AZURE_TENANT_ID` against `tenantId`. Use the app's
+subscription (`$subscription`) for `AZURE_SUBSCRIPTION_ID`, not
+`identitySubscriptionId`. Registration doesn't change GitHub or grant deployment access.
 
 ### Configure the GitHub OIDC subject
 
-The repository uses OpenID Connect (OIDC) with issuer
-`https://token.actions.githubusercontent.com` and audience `api://AzureADTokenExchange`.
-Both workflow references must match the following `sub` claim, in this order:
-
-```text
-workflow_ref:yoannchaudet/delta-board/.github/workflows/deploy.yml@refs/heads/main:job_workflow_ref:yoannchaudet/delta-board/.github/workflows/deploy.yml@refs/heads/main
-```
-
-Keep Azure jobs directly in `deploy.yml`. A reusable workflow changes
-`job_workflow_ref`. Protect `main`: any job in this file with `id-token: write`
-can use the identity.
-
-The [repository subject template](https://docs.github.com/en/rest/actions/oidc#set-the-customization-template-for-an-oidc-subject-claim-for-a-repository)
-affects every OIDC job. Use GitHub CLI with repository administrator access.
-Save the current settings and check all existing cloud trusts before changing it:
+**Changing the OpenID Connect (OIDC) subject affects every OIDC job in this
+repository.** Before changing it, [review all existing cloud trusts](https://github.com/yoannchaudet/korrigan/blob/main/docs/bootstrap.md#configure-the-repository-subject)
+and prepare them for the new subject. Generate the instructions without
+changing GitHub:
 
 ```powershell
-$endpoint = 'repos/yoannchaudet/delta-board/actions/oidc/customization/sub'
-$before = gh api --method GET $endpoint --jq 'if .use_default then {use_default} else {use_default,include_claim_keys} end'
-if ($LASTEXITCODE -or -not $before) { throw 'Could not read the current OIDC template.' }
-$before
+korrigan consumer setup $project $objectId --format github-cli
 ```
 
-If the template already matches, skip the `PUT`. Otherwise, prepare the other
-trusts first. Disable the default format and send the claim keys in the order
-shown by `korrigan consumer setup`:
+Use the printed Bash commands in a separate Bash session with GitHub CLI
+signed in as a repository administrator. Keep the PowerShell session open.
+
+1. Inspect the current template and save the backup path. If the backup fails, stop.
+2. If `use_default` is `false` and `include_claim_keys` is `["workflow_ref","job_workflow_ref"]` in that order, skip the update.
+3. Otherwise, uncomment only the update `PUT`, run it, and read the template back to confirm the change.
+
+If the change breaks sign-in, run the generated restore `PUT` with `"$backup"`
+in the same Bash session and stop.
+
+Don't copy the generated YAML. `deploy.yml` already has a `verify` job.
+Keep Azure jobs directly in that file so both references identify `deploy.yml`
+on `main`. A reusable workflow changes `job_workflow_ref`. Protect `main`:
+any job in this file with `id-token: write` can use the identity.
+
+### Check federation
+
+With `deploy.yml` on `main`, return to PowerShell and check the configuration
+without running the workflow:
 
 ```powershell
-gh api --method PUT repos/yoannchaudet/delta-board/actions/oidc/customization/sub `
-  -F 'use_default=false' `
-  -F 'include_claim_keys[]=workflow_ref' `
-  -F 'include_claim_keys[]=job_workflow_ref'
-if ($LASTEXITCODE) { throw 'Could not update the OIDC template.' }
-gh api --method GET $endpoint --jq '{use_default,include_claim_keys}'
+korrigan consumer verify $project $objectId --github
 ```
 
-Confirm that GitHub returns this configuration:
+Korrigan checks project readiness, registration, the Azure managed identity,
+and its federated credential. `--github` uses your local `gh` account to check
+the repository, workflow file on `main`, and ordered OIDC template.
 
-```json
-{"use_default":false,"include_claim_keys":["workflow_ref","job_workflow_ref"]}
-```
+If an older service returns `404` for verification, the CLI still checks
+registration and GitHub but can't confirm live Azure settings. If `gh` is
+missing or signed out, it skips the GitHub checks. Investigate warnings:
+`incomplete` isn't a pass.
 
-With `deploy.yml` on `main`, verify federation before granting access.
-This job signs in without a subscription grant and doesn't deploy:
+To test actual sign-in before granting access, run the existing `verify` job.
+It signs in without requiring a subscription grant and doesn't deploy:
 
 ```powershell
+$setup.federation.subject
 gh workflow run deploy.yml --ref main -f verify_identity=true
 gh run list --workflow deploy.yml --branch main --event workflow_dispatch --limit 1
 gh run view RUN_ID --log | Select-String 'subject claim'
 ```
 
-Wait for `verify` to succeed and compare the subject with the value above.
-If the change breaks sign-in, restore the saved template in the same session
-with `$before | gh api --method PUT $endpoint --input -` and stop.
+Wait for `verify` to succeed and compare the logged subject with
+`$setup.federation.subject` exactly. Neither check tests deployment permissions.
+The full Terraform apply grants access to the app and the `delta-board` ACR
+repository.
 
 ### Provision the app and configure DNS
 
