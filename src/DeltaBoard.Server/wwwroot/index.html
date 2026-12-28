@@ -45,9 +45,12 @@
             <span id="participant-count" class="participant-count" style="display: none;"><span id="participant-number" class="participant-number"></span> online<span id="ready-count" class="ready-count"></span></span>
             <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
             <button id="reconnect-btn" class="btn-reconnect" style="display: none;">Reconnect</button>
-            <button id="download-btn" class="btn-export" style="display: none;">&#x2B07;&#xFE0E; Export Markdown</button>
             <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;"><span class="btn-ready-check">&#x2714;</span> I'm ready</button>
             <button id="theme-toggle" class="btn-theme-toggle" aria-label="Theme: Auto" title="Theme: Auto">&#x25D1;</button>
+            <div id="review-actions" hidden>
+                <button id="download-btn" class="btn-export">&#x2B07;&#xFE0E; Export Markdown</button>
+                <button id="new-round-btn" class="btn-export" aria-haspopup="dialog">New round</button>
+            </div>
         </div>
     </header>
 
@@ -63,6 +66,19 @@
             <div id="boards-list" class="boards-list"></div>
         </section>
     </main>
+
+    <dialog id="clone-dialog" aria-labelledby="clone-title" aria-describedby="clone-description">
+        <form method="dialog">
+            <h2 id="clone-title">Copy board</h2>
+            <p id="clone-description">Start a new round with the same cards. The original board stays in review.</p>
+            <label><input type="checkbox" name="keepVotes" autofocus> Keep votes</label>
+            <div role="alert"></div>
+            <div class="clone-actions">
+                <button class="btn btn-secondary" value="cancel">Cancel</button>
+                <button class="btn btn-primary" value="create">Create copy</button>
+            </div>
+        </form>
+    </dialog>
 
     <div id="error-overlay" class="error-overlay" style="display: none;">
         <div class="error-container">

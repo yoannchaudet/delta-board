@@ -161,6 +161,12 @@ footer:has(.attribution) {
     gap: var(--space-lg);
 }
 
+.header-actions:has(#review-actions:not([hidden])) {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+}
+
 .btn-theme-toggle {
     height: 2rem;
     padding: 0 var(--space-sm);
@@ -605,6 +611,43 @@ footer:has(.attribution) {
 
 .column[data-column="delta"] {
     border-top: 4px solid var(--color-delta);
+}
+
+#review-actions:not([hidden]),
+.clone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+}
+
+#clone-dialog {
+    margin: auto;
+    width: 24rem;
+    max-width: calc(100% - 2rem);
+    padding: var(--space-2xl);
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    color: var(--color-text);
+    box-shadow: var(--shadow-raised);
+}
+
+#clone-dialog::backdrop {
+    background: var(--color-overlay);
+}
+
+#clone-dialog form {
+    display: grid;
+    gap: var(--space-lg);
+}
+
+#clone-dialog label {
+    cursor: pointer;
+}
+
+.clone-actions {
+    justify-content: flex-end;
 }
 
 .btn-export {

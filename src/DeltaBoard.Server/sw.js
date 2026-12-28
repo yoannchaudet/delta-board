@@ -10,6 +10,7 @@ const APP_SHELL = [
   '/js/app.js',
   '/js/theme.js',
   '/js/board.js',
+  '/js/clone.js',
   '/js/connection.js',
   '/js/dedup.js',
   '/js/landing.js',

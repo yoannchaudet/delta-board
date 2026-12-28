@@ -7,6 +7,7 @@ if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
 
 import { toggleTheme } from './theme.js';
 import { initLandingPage } from './landing.js';
+import { showCloneDialog } from './clone.js';
 import { createConnection } from './connection.js';
 import { createEmptyState, createCard } from './types.js';
 import { applyCardOp, applyVote, getVisibleCards, getVoteCount, hasVoted } from './operations.js';
@@ -308,11 +309,11 @@ function initBoard(boardId) {
         // Hide ready count from presence
         document.getElementById('ready-count').innerHTML = '';
 
-        // Show phase chip and export button
+        // Show phase chip and review actions
         const phaseChip = document.getElementById('phase-chip');
         phaseChip.style.display = '';
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
-        document.getElementById('download-btn').style.display = '';
+        document.getElementById('review-actions').hidden = false;
 
         renderBoard();
         announce('Review phase started. Cards and votes are now frozen.');
@@ -322,6 +323,8 @@ function initBoard(boardId) {
             phaseChip.focus();
         }
     }
+
+    document.getElementById('new-round-btn').addEventListener('click', () => showCloneDialog(boardId));
 
     document.getElementById('download-btn').addEventListener('click', () => {
         const md = generateMarkdown(boardId, state);

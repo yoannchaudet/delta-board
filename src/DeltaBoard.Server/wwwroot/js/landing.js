@@ -1,7 +1,8 @@
 // Landing Page Module
 
-import { getAllBoards, deleteBoard, hasBoards, loadBoard, saveBoard } from './storage.js';
+import { getAllBoards, deleteBoard } from './storage.js';
 import { generateBoardId } from './board.js';
+import { showCloneDialog } from './clone.js';
 
 /**
  * Initialize the landing page
@@ -65,7 +66,7 @@ function createBoardCard(board) {
         ? '<span class="phase-chip">Reviewing</span>'
         : '';
     const cloneButton = isReviewing
-        ? `<button class="btn-card-action board-card-clone" aria-label="Clone board ${escapeHtml(board.id)}">Clone</button>`
+        ? `<button class="btn-card-action board-card-clone" aria-haspopup="dialog" aria-label="Clone board ${escapeHtml(board.id)}">Clone</button>`
         : '';
 
     card.innerHTML = `
@@ -86,26 +87,7 @@ function createBoardCard(board) {
     `;
 
     const cloneBtn = card.querySelector('.board-card-clone');
-    if (cloneBtn) {
-        cloneBtn.addEventListener('click', (e) => {
-            const state = loadBoard(board.id);
-            if (!state) {
-                return;
-            }
-
-            const keepVotes = confirm('Keep votes in the cloned board?\n\nOK = Keep votes\nCancel = Clear votes');
-            const newBoardId = generateBoardId();
-            const clonedState = {
-                version: state.version || 1,
-                phase: 'forming',
-                cards: state.cards || [],
-                votes: keepVotes ? (state.votes || []) : []
-            };
-
-            saveBoard(newBoardId, clonedState);
-            window.location.href = `/board/${newBoardId}`;
-        });
-    }
+    cloneBtn?.addEventListener('click', () => showCloneDialog(board.id));
 
     const deleteBtn = card.querySelector('.board-card-delete');
     deleteBtn.addEventListener('click', (e) => {
