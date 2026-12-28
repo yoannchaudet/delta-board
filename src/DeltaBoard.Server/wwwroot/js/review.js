@@ -14,7 +14,7 @@ function formatCardMarkdown(state, card) {
     return [first, ...rest].join('\n\n') + ` (${voteLabel})\n`;
 }
 
-export function generateMarkdown(boardId, state) {
+export function generateMarkdown(boardId, state, reviewNotes = '') {
     const wellCards = getVisibleCards(state, 'well')
         .sort((a, b) => getVoteCount(state, b.id) - getVoteCount(state, a.id));
     const deltaCards = getVisibleCards(state, 'delta')
@@ -38,6 +38,10 @@ export function generateMarkdown(boardId, state) {
         for (const card of deltaCards) {
             markdown += formatCardMarkdown(state, card);
         }
+    }
+
+    if (reviewNotes.trim()) {
+        markdown += `\n## Decisions and next steps\n\n${reviewNotes}\n`;
     }
 
     return markdown;

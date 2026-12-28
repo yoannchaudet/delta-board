@@ -2,6 +2,7 @@
 
 const BOARD_PREFIX = 'deltaboard-';
 const CLIENT_ID_KEY = 'deltaboard-client-id';
+const REVIEW_NOTES_PREFIX = 'deltaboard:review-notes:';
 
 /**
  * Get all boards from localStorage
@@ -69,6 +70,20 @@ export function getAllBoards() {
  */
 export function deleteBoard(boardId) {
     localStorage.removeItem(`${BOARD_PREFIX}${boardId}`);
+    localStorage.removeItem(`${REVIEW_NOTES_PREFIX}${boardId}`);
+}
+
+export function loadReviewNotes(boardId) {
+    return localStorage.getItem(`${REVIEW_NOTES_PREFIX}${boardId}`) ?? '';
+}
+
+export function saveReviewNotes(boardId, notes) {
+    const key = `${REVIEW_NOTES_PREFIX}${boardId}`;
+    if (notes.trim()) {
+        localStorage.setItem(key, notes);
+    } else {
+        localStorage.removeItem(key);
+    }
 }
 
 /**

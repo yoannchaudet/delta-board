@@ -42,6 +42,11 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+During review, the browser saves private notes under `deltaboard:review-notes:<boardId>`,
+separate from shared board state. Anyone using the same browser profile can read them.
+Delta Board never syncs or clones notes. It includes nonblank notes in your Markdown
+export and deletes them when you remove the board locally.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:

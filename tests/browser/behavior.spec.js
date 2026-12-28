@@ -1,12 +1,20 @@
+import { text } from 'node:stream/consumers';
 import { expect, test } from '@playwright/test';
 import {
-  BOARD_ID,
   cardWithText,
   openBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
 } from './helpers.js';
+
+async function downloadMarkdown(page, boardId) {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Export Markdown/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(`${boardId}.md`);
+  return text(await download.createReadStream());
+}
 
 test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.goto('/');
@@ -101,19 +109,49 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await expect(peer.locator('#phase-chip')).toBeVisible();
     await expect(peer.locator('.card-input')).toBeHidden();
 
-    const downloadPromise = owner.waitForEvent('download');
-    await owner.getByRole('button', { name: /Export Markdown/ }).click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe(`${boardId}.md`);
-    const markdown = await download.createReadStream();
-    let content = '';
-    for await (const chunk of markdown) content += chunk.toString();
+    const content = await downloadMarkdown(owner, boardId);
     expect(content).toContain(`# ${boardId}`);
     expect(content).toContain('- Ready to export (1 vote)');
     expect(content).toContain('## Delta\n\n_No cards._');
   } finally {
     await ownerContext.close();
     await peerContext.close();
+  }
+});
+
+test('keeps review notes out of sync messages and peer downloads', async ({ browser, page }) => {
+  const boardId = uniqueBoardId('notes');
+  const notes = page.getByLabel(/Decisions and next steps/);
+  const decision = 'Rotate facilitators\n- Schedule the next meeting';
+  const sent = [];
+  page.on('websocket', socket => socket.on('framesent', frame => sent.push(frame.payload)));
+  await openBoard(page, boardId);
+  await expect(notes).toBeHidden();
+  await page.getByRole('button', { name: /I'm ready/ }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Start Review' }).click();
+  await expect(notes).toHaveAccessibleDescription(/Private to this browser.*Markdown export/);
+  await notes.fill(decision);
+  await page.reload();
+  await expect(notes).toHaveValue(decision);
+  await expect(page.locator('#connection-status'))
+    .toHaveAttribute('title', 'Connected and syncing changes');
+
+  const peer = await browser.newPage();
+  try {
+    await openBoard(peer, boardId);
+    await expect(peer.getByLabel(/Decisions and next steps/)).toBeVisible();
+    await expect(peer.getByLabel(/Decisions and next steps/)).toHaveValue('');
+    expect(sent.some(frame => frame.includes('syncState'))).toBe(true);
+    expect(sent.join('')).not.toContain('Rotate facilitators');
+
+    const shared = await downloadMarkdown(peer, boardId);
+    expect(shared).not.toContain('Decisions and next steps');
+    expect(shared).not.toContain('Rotate facilitators');
+    expect(await downloadMarkdown(page, boardId))
+      .toBe(`${shared}\n## Decisions and next steps\n\n${decision}\n`);
+  } finally {
+    await peer.close();
   }
 });
 

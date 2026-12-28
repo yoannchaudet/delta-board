@@ -29,6 +29,7 @@ Participants can:
 - Read cards
 - See votes
 - Discuss each item with the group
+- Record decisions and next steps privately in their browser for their own Markdown export
 
 During this phase:
 
@@ -36,7 +37,7 @@ During this phase:
 - New cards cannot be added
 - Votes cannot be changed
 
-The board is considered locked for writing so the group can focus on conversation.
+The shared board stays locked. Private notes don't change cards or votes.
 
 ## Phase Transition
 
@@ -92,6 +93,7 @@ The new board:
 
 - Starts in Forming
 - Copies cards
+- Starts without private review notes
 - Optionally resets all votes
 - Has a new URL
 

@@ -438,6 +438,20 @@ footer:has(.attribution) {
     display: block;
 }
 
+.review-notes {
+    grid-column: 1 / -1;
+}
+
+.review-notes label {
+    font-weight: var(--font-weight-semibold);
+}
+
+.review-notes p {
+    color: var(--color-text-light);
+    font-size: var(--font-size-sm);
+    margin: var(--space-xs) 0 var(--space-md);
+}
+
 /* Card Input Section */
 .card-input {
     grid-column: 1 / -1;

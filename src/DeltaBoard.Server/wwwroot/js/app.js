@@ -10,7 +10,7 @@ import { initLandingPage } from './landing.js';
 import { createConnection } from './connection.js';
 import { createEmptyState, createCard } from './types.js';
 import { applyCardOp, applyVote, getVisibleCards, getVoteCount, hasVoted } from './operations.js';
-import { saveBoard, loadBoard } from './storage.js';
+import { saveBoard, loadBoard, saveReviewNotes, loadReviewNotes } from './storage.js';
 import { createSyncManager } from './sync.js';
 import { createDedup } from './dedup.js';
 import { generateMarkdown, quorumNeeded } from './review.js';
@@ -286,6 +286,11 @@ function initBoard(boardId) {
         quorumWrapper.classList.toggle('visible', reached);
     }
 
+    const reviewNotes = document.getElementById('review-notes-text');
+    reviewNotes.addEventListener('input', () => {
+        saveReviewNotes(boardId, reviewNotes.value);
+    });
+
     function enterReviewPhase() {
         const activeElement = document.activeElement;
         const shouldMoveFocus = document.querySelector('.card-input').contains(activeElement)
@@ -313,6 +318,8 @@ function initBoard(boardId) {
         phaseChip.style.display = '';
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
         document.getElementById('download-btn').style.display = '';
+        reviewNotes.value = loadReviewNotes(boardId);
+        document.getElementById('review-notes').hidden = false;
 
         renderBoard();
         announce('Review phase started. Cards and votes are now frozen.');
@@ -324,7 +331,7 @@ function initBoard(boardId) {
     }
 
     document.getElementById('download-btn').addEventListener('click', () => {
-        const md = generateMarkdown(boardId, state);
+        const md = generateMarkdown(boardId, state, reviewNotes.value);
         const blob = new Blob([md], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');

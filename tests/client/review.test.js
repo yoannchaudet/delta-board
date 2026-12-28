@@ -65,12 +65,12 @@ describe('review presentation', () => {
         expect(markdown).not.toContain('Do not export');
     });
 
-    it('exports explicit empty states', () => {
+    it.each([undefined, '', ' \n '])('exports empty columns without a blank notes section (%j)', notes => {
         expect(generateMarkdown('empty-board', {
             phase: 'reviewing',
             cards: [],
             votes: []
-        })).toBe(
+        }, notes)).toBe(
             '# empty-board\n\n' +
             '## What Went Well\n\n' +
             '_No cards._\n' +

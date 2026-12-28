@@ -5,7 +5,9 @@ import {
     getClientId,
     hasBoards,
     loadBoard,
-    saveBoard
+    loadReviewNotes,
+    saveBoard,
+    saveReviewNotes
 } from '../../src/DeltaBoard.Server/wwwroot/js/storage.js';
 
 describe('storage', () => {
@@ -129,6 +131,22 @@ describe('storage', () => {
             expect(boards[0].id).toBe('with-cards');
             expect(boards[1].id).toBe('empty');
         });
+    });
+
+    it('keeps private notes separate from board data and removes them with their board', () => {
+        const state = { version: 1, phase: 'reviewing', cards: [], votes: [] };
+        saveBoard('original', state);
+        saveReviewNotes('original', 'Private decision');
+        saveBoard('clone', loadBoard('original'));
+
+        expect(mockStorage['deltaboard-original']).not.toContain('Private decision');
+        expect(loadReviewNotes('clone')).toBe('');
+        saveReviewNotes('clone', 'Different decision');
+        deleteBoard('original');
+        expect(loadReviewNotes('original')).toBe('');
+        expect(loadReviewNotes('clone')).toBe('Different decision');
+        saveReviewNotes('clone', ' \n ');
+        expect(loadReviewNotes('clone')).toBe('');
     });
 
     describe('deleteBoard', () => {
