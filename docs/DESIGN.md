@@ -134,6 +134,10 @@ Delta Board is a PWA that can be installed and used offline. The service worker 
 - **Static assets** (JS, CSS, images, favicons): Cache-first. Assets are immutable between deployments; the version-keyed cache handles invalidation.
 - **WebSocket connections**: Pass through untouched (service workers cannot intercept WebSocket upgrades).
 
+During an update, new HTML can load with cached JavaScript. The review header
+keeps **Export Markdown** independent so the previous client can still reveal
+it. Only the updated client shows **New round**.
+
 ### Cache Versioning
 
 At startup, `Program.cs` replaces `{{VERSION}}` in `sw.js` with the full assembly

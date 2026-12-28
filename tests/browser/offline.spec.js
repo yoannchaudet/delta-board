@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { populatedBoard, seedClient } from './helpers.js';
 
+test('keeps export available when cached JavaScript loads the updated review header', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', 'The authoritative PWA check runs in Chromium.');
+
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const name = (await caches.keys()).find(key => key.startsWith('deltaboard-v'));
+    const cache = await caches.open(name);
+    // The previous app.js only reveals the download button when review starts.
+    await cache.put('/js/app.js', new Response("document.getElementById('download-btn').style.display = '';", {
+      headers: { 'Content-Type': 'text/javascript' }
+    }));
+  });
+
+  await page.goto('/board/cached-review');
+  await expect(page.getByRole('button', { name: /Export Markdown/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New round' })).toBeHidden();
+});
+
 test('loads the cached app shell while offline', async ({ browserName, context, page }) => {
   test.skip(browserName !== 'chromium', 'The authoritative PWA check runs in Chromium.');
 

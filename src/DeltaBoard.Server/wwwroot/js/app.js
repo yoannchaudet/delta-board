@@ -313,7 +313,9 @@ function initBoard(boardId) {
         const phaseChip = document.getElementById('phase-chip');
         phaseChip.style.display = '';
         phaseChip.setAttribute('aria-label', 'Board phase: Reviewing');
-        document.getElementById('review-actions').hidden = false;
+        document.getElementById('download-btn').style.display = '';
+        document.getElementById('new-round-btn').hidden = false;
+        document.getElementById('review-actions').style.display = '';
 
         renderBoard();
         announce('Review phase started. Cards and votes are now frozen.');
