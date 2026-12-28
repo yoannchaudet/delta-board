@@ -22,7 +22,7 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 - **Persistent local storage** - Your boards survive browser restarts
 - **Voting system** - Prioritize what matters most
 - **Card ownership** - Edit your own cards, vote on anyone's
-- **Export to Markdown** - Archive your retrospectives
+- **Export to Markdown** - Archive cards with their original line breaks and literal punctuation
 - **No accounts** - Anonymous, instant access
 - **Dark theme** - Follows OS preference, with manual toggle
 - **Installable PWA** - Works offline, install on any device

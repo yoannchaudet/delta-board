@@ -57,12 +57,46 @@ describe('review presentation', () => {
         expect(markdown).toBe(
             '# test-board\n\n' +
             '## What Went Well\n\n' +
-            '- Two votes\n\n  Second line (2 votes)\n' +
+            '- Two votes (2 votes)\\\n  Second line\n' +
             '- One vote (1 vote)\n' +
             '\n## Delta\n\n' +
             '_No cards._\n'
         );
         expect(markdown).not.toContain('Do not export');
+    });
+
+    it('keeps blank lines and block markers inside a single card', () => {
+        const text = '# Plan\r\n\r\n- first\n  + second\r1. third\n2) fourth\n> quote\n---\n===';
+        const markdown = generateMarkdown('test-board', {
+            cards: [{ id: 'plan', column: 'delta', text }],
+            votes: []
+        });
+
+        expect(markdown).toContain(String.raw`## Delta
+
+- \# Plan (0 votes)\
+  \
+  \- first\
+    \+ second\
+  1\. third\
+  2\) fourth\
+  \> quote\
+  \---\
+  \===
+`);
+    });
+
+    it('escapes inline markup and literal backslashes without changing ordinary punctuation', () => {
+        const text = 'R&D: v1.2 (on-call)!\\\n**bold** _em_ ~~old~~ `code` [link](url) <br> &amp; |';
+        const markdown = generateMarkdown('test-board', {
+            cards: [{ id: 'notes', column: 'well', text }],
+            votes: []
+        });
+
+        expect(markdown).toContain(
+            '- R&D: v1.2 (on-call)!\\\\ (0 votes)\\\n' +
+            '  \\*\\*bold\\*\\* \\_em\\_ \\~\\~old\\~\\~ \\`code\\` \\[link\\](url) \\<br\\> \\&amp; \\|\n'
+        );
     });
 
     it('exports explicit empty states', () => {

@@ -61,9 +61,11 @@ Unsaved composer text triggers a confirmation when returning to the board list.
 
 ## Export
 
-Export downloads `{boardId}.md` with a board heading, Went Well and Delta sections,
-multiline card text, and singular/plural vote counts. Cards are ordered by descending
-votes. Empty columns contain `_No cards._`; deleted cards are omitted.
+Export downloads `{boardId}.md` with a board heading and Went Well and Delta sections.
+Each card appears as one list item with a singular or plural vote count on the first
+line. The export preserves line breaks, blank lines, and literal Markdown punctuation.
+Each section lists cards by descending vote count and omits deleted cards. Empty
+columns contain `_No cards._`.
 
 ## Theme, responsive layout, and accessibility
 

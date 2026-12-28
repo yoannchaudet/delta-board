@@ -42,6 +42,12 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+### Markdown export
+
+The client escapes Markdown syntax in card text only at export time. It uses
+hard line breaks and indents continuation lines to keep each card in one list
+item, with the vote count on the first line.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:
