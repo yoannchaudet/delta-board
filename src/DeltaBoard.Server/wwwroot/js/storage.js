@@ -3,9 +3,26 @@
 const BOARD_PREFIX = 'deltaboard-';
 const CLIENT_ID_KEY = 'deltaboard-client-id';
 
+function isTimestamp(value) {
+    return Number.isInteger(value) && value > 0 && Number.isFinite(new Date(value).getTime());
+}
+
+function getLastModified(data) {
+    if (isTimestamp(data.lastModified)) return data.lastModified;
+
+    // Older boards may only have timestamps on individual cards.
+    let latest = null;
+    for (const { createdAt } of data.cards) {
+        if (isTimestamp(createdAt) && (latest === null || createdAt > latest)) {
+            latest = createdAt;
+        }
+    }
+    return latest;
+}
+
 /**
  * Get all boards from localStorage
- * @returns {Array<{id: string, cardCount: number, lastModified: number|null}>} Boards sorted by most recent
+ * @returns {Array<{id: string, cardCount: number, voteCount: number, phase: string, lastModified: number|null}>} Boards sorted by most recent
  */
 export function getAllBoards() {
     const boards = [];
@@ -28,12 +45,6 @@ export function getAllBoards() {
                 continue;
             }
 
-            // Calculate last modified from card timestamps
-            let lastModified = null;
-            if (data.cards.length > 0) {
-                lastModified = Math.max(...data.cards.map(c => c.createdAt || 0));
-            }
-
             const cardCount = data.cards.filter(c => !c.isDeleted).length;
             const voteCount = Array.isArray(data.votes)
                 ? data.votes.filter(v => !v.isDeleted).length
@@ -44,7 +55,7 @@ export function getAllBoards() {
                 cardCount,
                 voteCount,
                 phase: data.phase || 'forming',
-                lastModified
+                lastModified: getLastModified(data)
             });
         } catch {
             // Skip corrupted entries
@@ -52,13 +63,10 @@ export function getAllBoards() {
         }
     }
 
-    // Sort by last modified (most recent first), null values at the end
-    boards.sort((a, b) => {
-        if (a.lastModified === null && b.lastModified === null) return 0;
-        if (a.lastModified === null) return 1;
-        if (b.lastModified === null) return -1;
-        return b.lastModified - a.lastModified;
-    });
+    // Known timestamps are positive. Break ties independently of storage order.
+    boards.sort((a, b) =>
+        (b.lastModified ?? 0) - (a.lastModified ?? 0) || a.id.localeCompare(b.id)
+    );
 
     return boards;
 }

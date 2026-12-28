@@ -123,10 +123,10 @@ function initBoard(boardId) {
     const syncManager = createSyncManager(
         () => state,
         {
-            onStateReady: (newState) => {
+            onStateReady: (newState, changed) => {
                 const wasForming = state.phase === 'forming';
                 state = newState;
-                persistAndRender();
+                if (changed) persistAndRender();
                 if (wasForming && state.phase === 'reviewing') {
                     enterReviewPhase();
                 }
@@ -296,9 +296,11 @@ function initBoard(boardId) {
             clearEditingState(false);
         }
 
-        state.phase = 'reviewing';
+        if (state.phase !== 'reviewing') {
+            state.phase = 'reviewing';
+            saveBoard(boardId, state);
+        }
         currentPhase = 'reviewing';
-        saveBoard(boardId, state);
 
         // Hide forming-phase UI
         document.querySelector('.card-input').style.display = 'none';
@@ -474,13 +476,11 @@ function initBoard(boardId) {
     });
 
     function applyCardOpAndPersist(op) {
-        state = applyCardOp(state, op);
-        persistAndRender();
+        if (applyCardOp(state, op)) persistAndRender();
     }
 
     function applyVoteAndPersist(op) {
-        state = applyVote(state, op);
-        persistAndRender();
+        if (applyVote(state, op)) persistAndRender();
     }
 
     function persistAndRender() {

@@ -58,9 +58,24 @@ describe('sync manager', () => {
         vi.advanceTimersByTime(2000);
 
         expect(onStateReady).toHaveBeenCalledTimes(1);
+        expect(onStateReady).toHaveBeenCalledWith(expect.any(Object), false);
         expect(onBroadcastState).toHaveBeenCalledTimes(1);
 
         const broadcastState = onBroadcastState.mock.calls[0][0];
         expect(broadcastState.cards).toEqual(localState.cards);
+    });
+
+    it('reports changes from an earlier peer even when the last snapshot adds nothing', () => {
+        const local = { phase: 'forming', cards: [], votes: [] };
+        const reviewing = { ...local, phase: 'reviewing' };
+        const onStateReady = vi.fn();
+        const sync = createSyncManager(() => local, { onStateReady, onBroadcastState: vi.fn() });
+
+        sync.startSync();
+        sync.handleSyncState(reviewing);
+        sync.handleSyncState(local);
+        sync.completeSync();
+
+        expect(onStateReady).toHaveBeenCalledWith(expect.objectContaining(reviewing), true);
     });
 });

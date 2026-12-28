@@ -18,7 +18,7 @@ import { mergeCard, mergeVote } from './merge.js';
  * @param {string} op.authorId
  * @param {number} op.rev
  * @param {boolean} [op.isDeleted]
- * @returns {BoardState}
+ * @returns {boolean} Whether the operation changed the board
  */
 export function applyCardOp(state, op) {
     const isDeleted = typeof op.isDeleted === 'boolean'
@@ -37,12 +37,13 @@ export function applyCardOp(state, op) {
 
     if (index === -1) {
         state.cards.push(nextCard);
-        return state;
+        return true;
     }
 
     const merged = mergeCard(state.cards[index], nextCard);
+    if (merged === state.cards[index]) return false;
     state.cards[index] = merged;
-    return state;
+    return true;
 }
 
 /**
@@ -53,7 +54,7 @@ export function applyCardOp(state, op) {
  * @param {string} op.voterId
  * @param {number} op.rev
  * @param {boolean} [op.isDeleted]
- * @returns {BoardState}
+ * @returns {boolean} Whether the operation changed the board
  */
 export function applyVote(state, op) {
     const isDeleted = typeof op.isDeleted === 'boolean'
@@ -72,12 +73,13 @@ export function applyVote(state, op) {
 
     if (index === -1) {
         state.votes.push(nextVote);
-        return state;
+        return true;
     }
 
     const merged = mergeVote(state.votes[index], nextVote);
+    if (merged === state.votes[index]) return false;
     state.votes[index] = merged;
-    return state;
+    return true;
 }
 
 /**

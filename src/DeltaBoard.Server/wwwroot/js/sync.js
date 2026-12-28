@@ -11,7 +11,7 @@ const SYNC_WINDOW_MS = 2000; // Wait 2 seconds for syncState messages
 
 /**
  * @typedef {Object} SyncCallbacks
- * @property {(state: BoardState) => void} onStateReady - Called when sync is complete
+ * @property {(state: BoardState, changed: boolean) => void} onStateReady - Called when sync is complete
  * @property {(state: BoardState) => void} onBroadcastState - Called when we should broadcast our state
  * @property {(ops: Array<Object>) => void} [onBufferedOps] - Called with buffered operations after sync
  */
@@ -62,7 +62,7 @@ export function createSyncManager(getLocalState, callbacks) {
             const local = getLocalState() || createEmptyState();
             const { state: merged, changed } = mergeState(local, state);
             if (changed) {
-                callbacks.onStateReady(merged);
+                callbacks.onStateReady(merged, changed);
             }
         }
     }
@@ -94,14 +94,16 @@ export function createSyncManager(getLocalState, callbacks) {
 
         // Start with local state or empty
         let finalState = getLocalState() || createEmptyState();
+        let changed = false;
         // Merge all received states
         for (const remoteState of receivedStates) {
             const result = mergeState(finalState, remoteState);
             finalState = result.state;
+            changed ||= result.changed;
         }
 
         // Notify that state is ready
-        callbacks.onStateReady(finalState);
+        callbacks.onStateReady(finalState, changed);
 
         // Broadcast our merged state once after the join window completes
         callbacks.onBroadcastState(finalState);

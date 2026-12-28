@@ -42,6 +42,15 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+The browser records `lastModified` in Unix milliseconds when it first saves a board
+or applies a card, vote, or phase change. This timestamp stays in local storage.
+Reopening a board or syncing identical state leaves it unchanged. Earlier clients
+also updated it on passive saves, so older timestamps can reflect those saves.
+
+The board list uses `lastModified` for both display and sorting. If that value is
+missing or invalid, the list uses the latest valid card `createdAt` value. Boards
+without either timestamp appear last, without a date. Board IDs break ties.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:

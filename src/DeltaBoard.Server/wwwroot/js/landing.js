@@ -1,7 +1,12 @@
 // Landing Page Module
 
-import { getAllBoards, deleteBoard, hasBoards, loadBoard, saveBoard } from './storage.js';
+import { getAllBoards, deleteBoard, loadBoard, saveBoard } from './storage.js';
 import { generateBoardId } from './board.js';
+
+const activityFormat = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+});
 
 /**
  * Initialize the landing page
@@ -60,6 +65,9 @@ function createBoardCard(board) {
 
     const cardCountText = board.cardCount === 1 ? '1 card' : `${board.cardCount} cards`;
     const voteCountText = board.voteCount === 1 ? '1 vote' : `${board.voteCount} votes`;
+    const activity = board.lastModified === null
+        ? ''
+        : `<span>Last activity: <time datetime="${new Date(board.lastModified).toISOString()}">${activityFormat.format(board.lastModified)}</time></span>`;
     const isReviewing = board.phase === 'reviewing';
     const reviewingChip = isReviewing
         ? '<span class="phase-chip">Reviewing</span>'
@@ -73,9 +81,8 @@ function createBoardCard(board) {
             <div class="board-card-content">
                 <h3 class="board-card-title">${escapeHtml(board.id)}${reviewingChip}</h3>
                 <div class="board-card-meta">
-                    <span>${cardCountText}</span>
-                    <span>·</span>
-                    <span>${voteCountText}</span>
+                    <span>${cardCountText} · ${voteCountText}</span>
+                    ${activity}
                 </div>
             </div>
         </a>
@@ -116,20 +123,6 @@ function createBoardCard(board) {
     });
 
     return card;
-}
-
-/**
- * Format a timestamp as a readable date
- * @param {number} timestamp
- * @returns {string}
- */
-function formatDate(timestamp) {
-    const date = new Date(timestamp);
-    return date.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-    });
 }
 
 /**

@@ -14,6 +14,7 @@ separate approval and updated acceptance evidence.
 | State | Action | Required result |
 | --- | --- | --- |
 | Landing page | Create a board | Navigate to a unique `/board/{id}` URL and persist an empty forming board locally. |
+| Landing page with saved boards | View the list | Show the latest activity first in local time. List undated boards last. Reopening a board without changes preserves its position. |
 | Landing page with saved boards | Reopen a board | Navigate to that board with its locally persisted cards, votes, and phase. |
 | Saved board | Delete it and confirm | Remove only that local board. Other participants and their data are unaffected. |
 | Reviewing board | Clone it | Create a new forming board. The native prompt's OK path retains votes; its Cancel path clears votes. |

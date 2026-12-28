@@ -923,6 +923,8 @@ button.card-votes:active {
 
 .board-card {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
     justify-content: space-between;
     align-items: center;
     padding: var(--space-lg);
@@ -940,7 +942,7 @@ button.card-votes:active {
 
 .board-card-link {
     display: flex;
-    flex: 1;
+    flex: 1 1 20rem;
     align-items: center;
     min-width: 0;
     color: inherit;
@@ -949,6 +951,8 @@ button.card-votes:active {
 
 .board-card-content {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .board-card-title {
@@ -956,6 +960,7 @@ button.card-votes:active {
     font-weight: var(--font-weight-medium);
     margin-bottom: var(--space-2xs);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-sm);
 }
@@ -963,13 +968,16 @@ button.card-votes:active {
 .board-card-meta {
     font-size: var(--font-size-sm);
     line-height: var(--line-height-supporting);
+    text-wrap: balance;
     color: var(--color-text-light);
     display: flex;
-    gap: var(--space-sm);
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-lg);
 }
 
 .board-card-actions {
     display: flex;
+    margin-inline-start: auto;
     gap: var(--space-sm);
     opacity: 0;
     transition: opacity 0.2s;

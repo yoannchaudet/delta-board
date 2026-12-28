@@ -75,6 +75,24 @@ describe('storage', () => {
             expect(boards[2].id).toBe('old-board');
         });
 
+        it('prefers saved activity and breaks ties by board ID, including undated boards', () => {
+            mockStorage['deltaboard-z'] = JSON.stringify({ cards: [{}] });
+            mockStorage['deltaboard-b'] = JSON.stringify({ cards: [], lastModified: 3000 });
+            mockStorage['deltaboard-a'] = JSON.stringify({
+                cards: [{ createdAt: 1000 }],
+                lastModified: 3000
+            });
+            mockStorage['deltaboard-c'] = JSON.stringify({ cards: [{ createdAt: 2000 }] });
+            mockStorage['deltaboard-y'] = JSON.stringify({
+                lastModified: 1e20,
+                cards: [{ createdAt: 0 }, { createdAt: -1 }, { createdAt: '5000' }]
+            });
+
+            expect(getAllBoards().map(board => [board.id, board.lastModified])).toEqual([
+                ['a', 3000], ['b', 3000], ['c', 2000], ['y', null], ['z', null]
+            ]);
+        });
+
         it('should calculate card count correctly', () => {
             mockStorage['deltaboard-test-board'] = JSON.stringify({
                 id: 'test-board',
@@ -101,13 +119,15 @@ describe('storage', () => {
             expect(boards[0].lastModified).toBeNull();
         });
 
-        it('should use max createdAt as lastModified', () => {
+        it('falls back to the latest valid card date when saved activity is invalid', () => {
             mockStorage['deltaboard-test-board'] = JSON.stringify({
                 id: 'test-board',
+                lastModified: 'not a date',
                 cards: [
                     { id: 'card-1', createdAt: 1000 },
                     { id: 'card-2', createdAt: 5000 },
-                    { id: 'card-3', createdAt: 3000 }
+                    { id: 'card-3', createdAt: 3000 },
+                    { id: 'card-4', createdAt: 1e20 }
                 ]
             });
 

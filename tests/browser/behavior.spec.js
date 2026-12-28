@@ -3,10 +3,54 @@ import {
   BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
 } from './helpers.js';
+
+test.describe('saved board activity', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/Los_Angeles' });
+
+  test('shows local time and only promotes boards after changes', async ({ page }) => {
+    const boardId = uniqueBoardId('sparkly-capybara');
+    const legacyId = uniqueBoardId('legacy');
+    const activity = '2026-01-20T01:45:00.000Z';
+    await page.clock.install({ time: new Date('2026-01-21T12:00:00Z') });
+    await page.goto('/');
+    await page.evaluate(({ id, legacyId, board, timestamp }) => {
+      localStorage.setItem(`deltaboard-${legacyId}`, JSON.stringify({
+        version: 1, phase: 'forming', cards: [], votes: []
+      }));
+      localStorage.setItem(`deltaboard-${id}`, JSON.stringify({
+        ...board, phase: 'reviewing', lastModified: Date.parse(timestamp)
+      }));
+    }, { id: boardId, legacyId, board: populatedBoard, timestamp: activity });
+
+    await openBoard(page, boardId);
+    await page.clock.fastForward(2100); // Complete the join window with no peers.
+    await page.goto('/');
+
+    const boards = page.locator('.board-card');
+    await expect(boards.first()).toContainText(boardId);
+    await expect(boards.first()).toContainText('2 cards · 1 vote');
+    await expect(boards.first().locator('time')).toHaveAttribute('datetime', activity);
+    await expect(boards.first().locator('time')).toHaveText(/Jan 19, 2026.*5:45\sPM/);
+    await expect(boards.last()).toContainText(legacyId);
+    await expect(boards.last().locator('time')).toHaveCount(0);
+
+    await page.setViewportSize({ width: 320, height: 720 });
+    expect(await page.locator('#landing-page').evaluate(main => main.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(await boards.first().evaluate(card => card.scrollWidth <= card.clientWidth)).toBe(true);
+
+    await boards.last().getByRole('link').click();
+    await page.locator('#card-input-text').fill('New activity');
+    await page.locator('#card-input-text').press('ControlOrMeta+Enter');
+    await page.goto('/');
+    await expect(boards.first()).toContainText(legacyId);
+    await expect(boards.first().locator('time')).toHaveText(/Jan 21, 2026.*4:00\sAM/);
+  });
+});
 
 test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.goto('/');
