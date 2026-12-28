@@ -154,6 +154,7 @@ function initBoard(boardId) {
         onStateChange: (connState) => {
             updateConnectionStatus(statusEl, connState);
             if (connState === 'ready') {
+                hideErrorOverlay();
                 // Reset ready state (server forgets on reconnect)
                 isReady = false;
                 readyBtn.classList.remove('active');
@@ -844,6 +845,19 @@ function showErrorOverlay(code, message) {
     document.getElementById('reconnect-btn').style.display = 'none';
     document.getElementById('connection-status').style.display = 'none';
     overlay.style.display = '';
+}
+
+function hideErrorOverlay() {
+    const overlay = document.getElementById('error-overlay');
+    if (overlay.style.display === 'none') return;
+
+    overlay.style.display = 'none';
+    document.getElementById('error-message').textContent = '';
+    document.getElementById('connection-status').style.display = '';
+    const boardPage = document.getElementById('board-page');
+    boardPage.style.display = 'grid';
+    boardPage.tabIndex = -1;
+    boardPage.focus();
 }
 
 // Initialize when DOM is ready

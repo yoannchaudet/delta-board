@@ -17,6 +17,9 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 4. **Review together** - The header shows how many people are ready and how many the group needs. Once enough people are ready, anyone can select **Start Review** to lock cards and votes.
 5. **Export and close** - Download as Markdown when done
 
+If you open the same board in two tabs, close the first tab and select **Reconnect**
+in the second tab. You can continue without reloading the page.
+
 ## Key Features
 
 - **Real-time collaboration** via WebSockets

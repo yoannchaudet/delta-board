@@ -234,7 +234,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
   }
 });
 
-test('rejects a duplicate browser identity with a friendly error', async ({ context }) => {
+test('keeps the duplicate tab error until a retry succeeds', async ({ context }) => {
   const boardId = uniqueBoardId('duplicate');
   await seedClient(context, { clientId: 'same-client' });
   const first = await context.newPage();
@@ -243,9 +243,28 @@ test('rejects a duplicate browser identity with a friendly error', async ({ cont
   await openBoard(first, boardId);
   await duplicate.goto(`/board/${boardId}`);
 
-  await expect(duplicate.locator('#error-overlay')).toBeVisible();
+  const overlay = duplicate.locator('#error-overlay');
+  const board = duplicate.locator('#board-page');
+  const status = duplicate.locator('#connection-status');
+  const reconnect = duplicate.getByRole('button', { name: 'Reconnect' });
+
+  await expect(overlay).toBeVisible();
   await expect(duplicate.locator('#error-message'))
     .toHaveText('This board is already open in another tab.');
+  await reconnect.click();
+  await expect(reconnect).toBeVisible();
+  await expect(overlay).toBeVisible();
+  await expect(board).toBeHidden();
+  await expect(status).toBeHidden();
+
+  await first.close();
+  await reconnect.click();
+  await expect(status).toHaveAttribute('title', 'Connected and syncing changes');
+  await expect(overlay).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(reconnect).toBeHidden();
+  await expect(board).toBeVisible();
+  await expect(board).toBeFocused();
 });
 
 test('reconnects and converges locally created offline work', async ({ browser }) => {

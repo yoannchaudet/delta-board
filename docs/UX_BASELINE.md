@@ -46,6 +46,8 @@ Unsaved composer text triggers a confirmation when returning to the board list.
 - A transient disconnect retries with bounded exponential backoff. A permanent close
   exposes the reconnect action and hides readiness/presence controls.
 - Duplicate client identity and board-capacity rejection show friendly full-page errors.
+  The error stays visible during retries. A successful retry restores the connection
+  indicator and returns keyboard focus to the board.
 - The supported participant limit is 20. A browser identity persists in local storage.
 - Storage parse failures do not load invalid board state. Storage write failures surface
   to the caller; the application must not report a successful save.
