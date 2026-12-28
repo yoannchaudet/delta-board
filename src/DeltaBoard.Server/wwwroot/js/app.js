@@ -70,7 +70,6 @@ function init() {
     } else {
         document.getElementById('landing-page').style.display = 'none';
         document.getElementById('board-page').style.display = 'grid';
-        document.getElementById('header-tagline').style.display = 'none';
         document.getElementById('landing-title').style.display = 'none';
         document.getElementById('board-breadcrumb').style.display = '';
 
@@ -89,6 +88,7 @@ function initBoard(boardId) {
     const statusEl = document.getElementById('connection-status');
     const wellCardsEl = document.getElementById('well-cards');
     const deltaCardsEl = document.getElementById('delta-cards');
+    const voteStar = document.getElementById('vote-star').content;
 
     // Card input elements
     const cardInputText = document.getElementById('card-input-text');
@@ -426,8 +426,8 @@ function initBoard(boardId) {
         cardInputBarLabel.textContent = 'Add card';
         cardInputCancel.style.display = 'none';
         editOverlay.classList.remove('active');
-        wellBtnLabel.textContent = 'Add to Went Well';
-        deltaBtnLabel.textContent = 'Add to Delta';
+        wellBtnLabel.textContent = 'Went well';
+        deltaBtnLabel.textContent = 'Delta';
         updateAddButtonStates();
 
         if (restoreFocus && cardIdToRestore) {
@@ -542,7 +542,7 @@ function initBoard(boardId) {
             // Static vote count display
             const voteBadge = document.createElement('span');
             voteBadge.className = 'card-votes';
-            voteBadge.textContent = String(voteCount);
+            voteBadge.append(voteStar.cloneNode(true), String(voteCount));
             voteBadge.setAttribute('aria-label', `${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`);
 
             body.appendChild(content);
@@ -553,7 +553,7 @@ function initBoard(boardId) {
 
         const voteBtn = document.createElement('button');
         voteBtn.className = 'card-votes' + (voted ? ' voted' : '');
-        voteBtn.textContent = String(voteCount);
+        voteBtn.append(voteStar.cloneNode(true), String(voteCount));
         voteBtn.dataset.focusAction = 'vote';
         voteBtn.setAttribute('aria-pressed', String(voted));
         const voteCountLabel = `${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}`;
@@ -659,9 +659,9 @@ function initBoard(boardId) {
         cardInputBar.classList.add(editClass);
 
         // Update bar and buttons
-        cardInputBarLabel.textContent = card.column === 'well' ? 'Editing \u00b7 What Went Well' : 'Editing \u00b7 Delta';
+        cardInputBarLabel.textContent = card.column === 'well' ? 'Editing \u00b7 What went well' : 'Editing \u00b7 Delta';
         cardInputCancel.style.display = '';
-        wellBtnLabel.textContent = 'Save to Went Well';
+        wellBtnLabel.textContent = 'Save to Went well';
         deltaBtnLabel.textContent = 'Save to Delta';
 
         // Update button states

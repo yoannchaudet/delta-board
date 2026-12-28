@@ -25,7 +25,8 @@ in the second tab. You can continue without reloading the page.
 - **Real-time collaboration** via WebSockets
 - **Persistent local storage** - Your boards survive browser restarts
 - **Voting system** - Saved boards, clones, review, and Markdown export count only votes on visible cards
-- **Card ownership** - Edit your own cards, vote on anyone's
+- **Folded notes** - Read both categories side by side on desktop or one after the other on mobile
+- **Card ownership** - Edit your own cards. Select the star on a teammate's card to vote, or select the filled star to remove your vote.
 - **Export to Markdown** - Keep the same card order everyone sees in review, even when votes tie
 - **No accounts** - Anonymous, instant access
 - **Dark theme** - Follows OS preference, with manual toggle

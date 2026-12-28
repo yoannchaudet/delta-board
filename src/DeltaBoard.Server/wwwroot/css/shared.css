@@ -8,45 +8,36 @@
     /* Brand colors */
     --color-brand: #fed443;
     --color-brand-dark: #cf8f26;
-    --color-brand-highlight: #ebb00b;
 
     /* Neutral colors */
-    --color-bg: #fef8f5;
-    --color-bg-accent: #f5ebe5;
+    --color-bg: #fffbf2;
+    --color-bg-accent: #f5ecdb;
+    --color-dot: #e5dac9;
+    --color-marker: #ffdd65;
     --color-white: #ffffff;
-    --color-text: #333333;
-    --color-text-light: #666666;
-    --color-brown: #5b4237;
-    --color-border: #e0e0e0;
+    --color-text: #342b26;
+    --color-text-light: #67594f;
+    --color-brown: #432f27;
+    --color-border: #d5cabb;
 
     /* Semantic colors */
-    --color-well: #4caf50;
-    --color-well-bg: #e8f5e9;
-    --color-well-dark: #2e7d32;
-    --color-well-darker: #1b5e20;
-    --color-well-bg-hover: #c8e6c9;
-    --color-well-bg-active: #a5d6a7;
-    --color-well-hover: #dcedc8;
-    --color-well-dark-hover: #43a047;
-    --color-well-vote-bg: rgba(46, 125, 50, 0.15);
+    --color-well: #287750;
+    --color-well-bg: #dff2e5;
+    --color-well-dark: #20543c;
+    --color-well-fold: #96c6a8;
     --color-well-glow: rgba(76, 175, 80, 0.15);
     --color-well-glow-strong: rgba(76, 175, 80, 0.3);
 
-    --color-delta: #f59e0b;
-    --color-delta-bg: #fef3c7;
-    --color-delta-dark: #92400e;
-    --color-delta-hover: #fdedb8;
-    --color-delta-vote-bg: rgba(255, 152, 0, 0.15);
+    --color-delta: #ad7000;
+    --color-delta-bg: #fff0ba;
+    --color-delta-dark: #674100;
+    --color-delta-fold: #efbf48;
     --color-delta-glow: rgba(245, 158, 11, 0.15);
     --color-delta-glow-strong: rgba(245, 158, 11, 0.3);
 
-    --color-vote: #ff9800;
-    --color-error: #f44336;
+    --color-error: #ad3024;
     --color-focus-ring: var(--color-text);
-    --color-on-accent: #ffffff;
     --color-brand-ink: #5b4237;
-    --color-on-accent-muted: rgba(255, 255, 255, 0.25);
-    --color-on-accent-strong: rgba(255, 255, 255, 0.45);
 
     /* Overlays */
     --color-overlay-subtle: rgba(0, 0, 0, 0.06);
@@ -57,32 +48,21 @@
     /* Typography */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
     --font-family-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
-    --font-size-2xs: 0.7rem;
-    --font-size-xs: 0.75rem;
-    --font-size-caption: 0.775rem;
-    --font-size-compact: 0.8rem;
-    --font-size-control: 0.8125rem;
-    --font-size-detail: 0.85rem;
     --font-size-sm: 0.875rem;
-    --font-size-button: 0.9rem;
+    --font-size-ui: 0.9375rem;
     --font-size-body: 1rem;
+    --font-size-note: 1.0625rem;
     --font-size-lead: 1.1rem;
     --font-size-heading-sm: 1.25rem;
     --font-size-heading-md: 1.5rem;
-    --font-size-heading-lg: 1.75rem;
-    --font-weight-light: 300;
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
-    --line-height-control: 1;
     --line-height-heading: 1.25;
     --line-height-supporting: 1.4;
     --line-height-body: 1.5;
-    --letter-spacing-label: 0.02em;
-    --letter-spacing-caps: 0.05em;
 
     /* Spacing */
-    --space-3xs: 0.125rem;
     --space-2xs: 0.25rem;
     --space-xs: 0.375rem;
     --space-sm: 0.5rem;
@@ -94,20 +74,18 @@
     --space-4xl: 3rem;
     --space-chip-block: 0.15rem;
     --space-copy-block: 0.2rem;
-    --space-button-block: 0.6rem;
     --space-button-inline: 0.625rem;
 
     /* Shape, elevation, and focus */
-    --radius-sm: 4px;
     --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
     --radius-pill: 100px;
     --radius-round: 50%;
+    --control-size: 2.75rem;
     --shadow-surface: 0 2px 4px rgba(0, 0, 0, 0.1);
-    --shadow-raised: 0 4px 12px var(--color-overlay-medium);
     --shadow-well-raised: 0 4px 12px var(--color-well-glow-strong);
     --shadow-delta-raised: 0 4px 12px var(--color-delta-glow-strong);
-    --shadow-well-vote: 0 2px 4px var(--color-well-glow-strong);
-    --shadow-delta-vote: 0 2px 4px var(--color-delta-glow-strong);
     --shadow-focus-well: 0 0 0 3px var(--color-well-glow);
     --shadow-focus-delta: 0 0 0 3px var(--color-delta-glow);
     --focus-outline-width: 3px;
@@ -119,38 +97,30 @@
 [data-theme="dark"] {
     --color-brand: #fed443;
     --color-brand-dark: #d4a020;
-    --color-brand-highlight: #f0be0a;
 
-    --color-bg: #1a1a1e;
-    --color-bg-accent: #242429;
-    --color-white: #2d2d33;
-    --color-text: #e0e0e0;
-    --color-text-light: #a0a0a0;
-    --color-brown: #d4a574;
-    --color-border: #404048;
+    --color-bg: #211e1c;
+    --color-bg-accent: #443c34;
+    --color-dot: #443c34;
+    --color-marker: #896006;
+    --color-white: #342e2a;
+    --color-text: #fff8ec;
+    --color-text-light: #d1c4b7;
+    --color-brown: #fff1db;
+    --color-border: #62574e;
 
-    --color-well: #66bb6a;
-    --color-well-bg: #253d28;
-    --color-well-dark: #81c784;
-    --color-well-darker: #a5d6a7;
-    --color-well-bg-hover: #304a34;
-    --color-well-bg-active: #3a5840;
-    --color-well-hover: #2e4a32;
-    --color-well-dark-hover: #66bb6a;
-    --color-well-vote-bg: rgba(102, 187, 106, 0.2);
+    --color-well: #83dda8;
+    --color-well-bg: #263f36;
+    --color-well-dark: #b9ecc9;
     --color-well-glow: rgba(102, 187, 106, 0.15);
     --color-well-glow-strong: rgba(102, 187, 106, 0.3);
 
-    --color-delta: #ffa726;
-    --color-delta-bg: #43372a;
-    --color-delta-dark: #ffcc80;
-    --color-delta-hover: #504334;
-    --color-delta-vote-bg: rgba(255, 167, 38, 0.2);
+    --color-delta: #ffcc80;
+    --color-delta-bg: #483923;
+    --color-delta-dark: #ffde86;
     --color-delta-glow: rgba(255, 167, 38, 0.15);
     --color-delta-glow-strong: rgba(255, 167, 38, 0.3);
 
-    --color-vote: #ffa726;
-    --color-error: #ef5350;
+    --color-error: #ff998d;
 
     --color-overlay-subtle: rgba(255, 255, 255, 0.06);
     --color-overlay-light: rgba(255, 255, 255, 0.08);
@@ -166,11 +136,18 @@ body {
     font-weight: var(--font-weight-regular);
     line-height: var(--line-height-body);
     background-color: var(--color-bg);
+    background-image: radial-gradient(var(--color-dot) 1px, transparent 1.15px);
+    background-size: 17px 17px;
     color: var(--color-text);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: stretch;
+}
+
+button, textarea {
+    font: inherit;
+    color: inherit;
 }
 
 main, footer {
@@ -181,6 +158,8 @@ h1,
 h2,
 h3 {
     line-height: var(--line-height-heading);
+    letter-spacing: -0.035em;
+    color: var(--color-brown);
 }
 
 .visually-hidden {

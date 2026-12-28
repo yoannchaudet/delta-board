@@ -13,6 +13,17 @@ Delta Board uses a unified deployment model where the server serves both the Web
 
 This approach simplifies deployment (single artifact), eliminates CORS concerns, and reduces infrastructure complexity.
 
+### Folded notes
+
+The board shows every card in **What went well** or **Delta**. At widths of 768 px
+or less, the columns stack in reading order. The composer stays above both
+categories. Its buttons move below the text field on smaller screens.
+
+The [Folded notes design](STYLE.md) uses CSS for the paper texture and folded
+corners. The category illustrations and vote star are inline SVGs. The vote
+button exposes its selected state with `aria-pressed` and a filled star. During
+review, a static count replaces each button.
+
 ### Review readiness
 
 During forming, the client uses `participantCount` and `readyCount` from each

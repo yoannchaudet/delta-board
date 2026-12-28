@@ -43,7 +43,7 @@ describe('theme preference', () => {
         toggleTheme();
         expect(localStorage.getItem('theme-preference')).toBe('dark');
         expect(document.documentElement.dataset.theme).toBe('dark');
-        expect(document.querySelector('meta[name="theme-color"]').content).toBe('#1a1a1e');
+        expect(document.querySelector('meta[name="theme-color"]').content).toBe('#211e1c');
 
         toggleTheme();
         expect(localStorage.getItem('theme-preference')).toBe('light');

@@ -100,11 +100,17 @@ test('supports critical keyboard actions, visible focus, and persisted theme cha
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('does not overflow the viewport', async ({ page }) => {
+test('expands the composer for multiline notes without overflowing the viewport', async ({ page }) => {
   const boardId = `overflow-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   await openBoard(page, boardId);
-  await page.locator('#card-input-text').fill('A'.repeat(300));
-  await page.locator('#card-input-text').press('ControlOrMeta+Enter');
+  const composer = page.getByRole('textbox', { name: 'Add card' });
+  const empty = await composer.boundingBox();
+  const text = `Long reference:\n${'A'.repeat(300)}`;
+  await composer.fill(text);
+  expect((await composer.boundingBox()).height).toBeGreaterThan(empty.height);
+  await composer.press('ControlOrMeta+Enter');
+  await expect(page.locator('#well-cards .card-content')).toHaveText(text);
+  expect((await composer.boundingBox()).height).toBe(empty.height);
 
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth
@@ -163,7 +169,7 @@ test('exposes connection, readiness, and vote state', async ({ browser }) => {
     await expect(ready).toHaveAttribute('aria-pressed', 'true');
 
     await peer.locator('#card-input-text').fill('Accessible vote state');
-    await peer.getByRole('button', { name: /Add to Went Well/ }).click();
+    await peer.getByRole('button', { name: 'Add to Went well' }).click();
     const vote = owner.getByRole('button', {
       name: '0 votes. Vote for: Accessible vote state'
     });
@@ -249,7 +255,7 @@ test('shows owned-card actions on touch viewports', async ({ page, isMobile }) =
   test.skip(!isMobile, 'Touch visibility is covered by the mobile project.');
   await openBoard(page, `touch-${process.pid}-${Math.random().toString(36).slice(2, 8)}`);
   await page.locator('#card-input-text').fill('Touch actions');
-  await page.getByRole('button', { name: /Add to Went Well/ }).click();
+  await page.getByRole('button', { name: 'Add to Went well' }).click();
 
   const card = page.locator('.card').filter({ hasText: 'Touch actions' });
   await expect(card.getByRole('button', { name: 'Edit card: Touch actions' })).toBeVisible();
