@@ -1,16 +1,34 @@
 import { expect, test } from '@playwright/test';
 import { populatedBoard, seedClient } from './helpers.js';
 
+test('loads the redesign on the first visit with pre-update assets cached', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', 'The authoritative PWA check runs in Chromium.');
+
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const [name] = await caches.keys();
+    const cache = await caches.open(name);
+    await cache.put('/css/styles.css', new Response('', { headers: { 'Content-Type': 'text/css' } }));
+    await cache.put('/js/theme.js', new Response('', { headers: { 'Content-Type': 'text/javascript' } }));
+  });
+
+  await page.reload();
+  await expect(page.locator('.mascot .trail')).toHaveCSS('fill', 'none');
+  await expect(page.getByRole('button', { name: 'Create a board' })).toBeVisible();
+});
+
 test('loads the cached app shell while offline', async ({ browserName, context, page }) => {
   test.skip(browserName !== 'chromium', 'The authoritative PWA check runs in Chromium.');
 
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
+  await page.goto('/missing-page');
+  await expect(page.getByRole('heading', { name: 'We looked everywhere.' })).toBeVisible();
   await context.setOffline(true);
 
   try {
-    await page.reload();
+    await page.goto('/');
     await expect(page.getByRole('heading', { name: 'A team retro in two columns.' }))
       .toBeVisible();
     await expect(page.locator('#offline-chip')).toBeVisible();

@@ -156,15 +156,20 @@ Delta Board is a PWA that can be installed and used offline. The service worker 
 
 ### Caching Strategy
 
-- **Navigation requests** (HTML pages): Network-first with cache fallback. The cached `/` response serves all routes since the SPA detects the page from `window.location.pathname`.
-- **Static assets** (JS, CSS, images, favicons): Cache-first. Assets are immutable between deployments; the version-keyed cache handles invalidation.
+- **Navigation requests** (HTML pages): The browser revalidates the HTML on each visit. If the network fails, the worker serves the `/` response it cached at install time. Later navigations never replace it with a different deployment or an error page.
+- **Static assets** (JS, CSS, images, favicons): The worker checks its own cache first and fetches missing assets from the network.
 - **WebSocket connections**: Pass through untouched (service workers cannot intercept WebSocket upgrades).
 
 ### Cache Versioning
 
-At startup, `Program.cs` replaces `{{VERSION}}` in `sw.js` with the full assembly
-version, regardless of what the footer shows. Each deployment produces a uniquely
-named cache (`deltaboard-v{version}`). On activation, old caches are deleted.
+At startup, `Program.cs` uses the full assembly version for the worker cache
+(`deltaboard-v{version}`) and the CSS and JavaScript paths (`/assets/{version}/`)
+in both the HTML and the worker. Relative module imports keep the same version
+prefix. When an older worker serves a new page, the new paths miss its cache,
+so the browser fetches the matching files on the first visit.
+
+The worker bypasses the HTTP cache when it installs the app shell. On activation,
+it deletes older Delta Board caches.
 
 The `/sw.js` route is served with `Cache-Control: no-cache` so the browser always revalidates, detecting new versions via byte comparison.
 

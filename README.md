@@ -30,7 +30,7 @@ in the second tab. You can continue without reloading the page.
 - **Export to Markdown** - Keep the same card order everyone sees in review, even when votes tie
 - **No accounts** - Anonymous, instant access
 - **Dark theme** - Follows OS preference, with manual toggle
-- **Installable PWA** - Works offline, install on any device
+- **Installable PWA** - Open saved boards offline. When you return online, the page loads the styles and scripts for its deployment.
 
 ## Project Structure
 

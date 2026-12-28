@@ -5,21 +5,21 @@ const CACHE_NAME = `deltaboard-v${CACHE_VERSION}`;
 
 const APP_SHELL = [
   '/',
-  '/css/shared.css',
-  '/css/styles.css',
-  '/js/app.js',
-  '/js/theme.js',
-  '/js/board.js',
-  '/js/connection.js',
-  '/js/dedup.js',
-  '/js/landing.js',
-  '/js/merge.js',
-  '/js/operations.js',
-  '/js/review.js',
-  '/js/storage.js',
-  '/js/sync.js',
-  '/js/types.js',
-  '/js/validation.js',
+  '{{ASSETS}}/css/shared.css',
+  '{{ASSETS}}/css/styles.css',
+  '{{ASSETS}}/js/app.js',
+  '{{ASSETS}}/js/theme.js',
+  '{{ASSETS}}/js/board.js',
+  '{{ASSETS}}/js/connection.js',
+  '{{ASSETS}}/js/dedup.js',
+  '{{ASSETS}}/js/landing.js',
+  '{{ASSETS}}/js/merge.js',
+  '{{ASSETS}}/js/operations.js',
+  '{{ASSETS}}/js/review.js',
+  '{{ASSETS}}/js/storage.js',
+  '{{ASSETS}}/js/sync.js',
+  '{{ASSETS}}/js/types.js',
+  '{{ASSETS}}/js/validation.js',
   '/images/mark.svg',
   '/images/happy-delta.svg',
   '/images/sad-delta.svg',
@@ -38,7 +38,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((path) => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -58,29 +58,21 @@ self.addEventListener('activate', (event) => {
 
 // Fetch: network-first for navigation, cache-first for static assets
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
 
-  // Navigation requests (HTML pages): network-first with cache fallback
+  // Keep the offline HTML paired with the assets installed alongside it.
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
-        .then((response) => {
-          // Cache the fresh response for offline use
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', clone));
-          return response;
-        })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match('/', { cacheName: CACHE_NAME }))
     );
     return;
   }
 
   // Static assets: cache-first
   event.respondWith(
-    caches.match(event.request)
+    caches.match(event.request, { cacheName: CACHE_NAME })
       .then((cached) => cached || fetch(event.request))
   );
 });
