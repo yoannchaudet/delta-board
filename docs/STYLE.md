@@ -212,7 +212,7 @@ color: var(--color-well-dark);
 
 ### Board Page
 
-- Two-column layout
+- Two-column layout above 768px. On narrower screens, columns stack below sticky links with card counts.
 - Color-coded column headers (green/amber top border)
 - Cards inherit column color scheme
 

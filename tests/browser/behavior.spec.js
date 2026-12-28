@@ -3,10 +3,70 @@ import {
   BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
 } from './helpers.js';
+
+test('jumps between stacked columns and opens the latest local card on request', async ({
+  context, page, viewport
+}) => {
+  test.skip(viewport.width > 768, 'Column links are for stacked layouts.');
+  const boardId = uniqueBoardId('columns');
+  const cards = Array.from({ length: 24 }, (_, index) => ({
+    ...populatedBoard.cards[index % 2],
+    id: `card-${index}`,
+    text: `Thought ${index}`
+  }));
+  await seedClient(context, { boardId, board: { ...populatedBoard, cards, votes: [] } });
+  await openBoard(page, boardId);
+
+  const nav = page.getByRole('navigation', { name: 'Board columns' });
+  const well = nav.getByRole('link', { name: 'What Went Well (12)' });
+  const delta = nav.getByRole('link', { name: 'Delta (12)' });
+  const view = page.getByRole('link', { name: 'View added card' });
+  await expect(view).toBeHidden();
+  await delta.click();
+  const heading = page.getByRole('heading', { name: 'Delta', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(nav).toBeInViewport();
+  const bar = await nav.boundingBox();
+  expect((await heading.boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await well.press('Enter');
+  await expect(page.getByRole('heading', { name: 'What Went Well' })).toBeFocused();
+
+  const input = page.locator('#card-input-text');
+  await input.fill('First addition');
+  await input.press('ControlOrMeta+Enter');
+  await expect(nav.getByRole('link', { name: 'What Went Well (13)' })).toBeVisible();
+  await input.fill('Latest addition');
+  await page.getByRole('button', { name: /Add to Delta/ }).click();
+  const latest = cardWithText(page, 'Latest addition');
+  await expect(nav.getByRole('link', { name: 'Delta (13)' })).toBeVisible();
+  await expect(input).toBeInViewport();
+  await expect(latest).not.toBeInViewport();
+  await view.click();
+  await expect(latest).toBeFocused();
+  await expect(latest).toBeInViewport();
+
+  page.once('dialog', dialog => dialog.accept());
+  await latest.getByRole('button', { name: /Delete card/ }).click();
+  await expect(delta).toBeVisible();
+  await expect(view).toBeHidden();
+});
+
+test('keeps column links in review only while columns are stacked', async ({ context, page }) => {
+  const boardId = uniqueBoardId('columns-review');
+  await seedClient(context, { boardId, board: { ...populatedBoard, phase: 'reviewing' } });
+  await openBoard(page, boardId);
+  const nav = page.getByRole('navigation', { name: 'Board columns' });
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(nav.getByRole('link', { name: 'Delta (1)' })).toBeVisible();
+  await page.setViewportSize({ width: 769, height: 900 });
+  await expect(nav).toBeHidden();
+});
 
 test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.goto('/');

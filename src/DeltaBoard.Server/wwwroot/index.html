@@ -90,6 +90,7 @@
         <section class="card-input">
             <div id="card-input-bar" class="card-input-bar">
                 <label id="card-input-bar-label" for="card-input-text">Add card</label>
+                <a class="view-added-card" href="#last-added-card">View added card</a>
                 <button id="card-input-cancel" class="card-input-cancel" style="display: none;">Cancel</button>
             </div>
             <textarea id="card-input-text" class="card-input-textarea" placeholder="Type your thought..." rows="2"></textarea>
@@ -105,16 +106,21 @@
             </div>
         </section>
 
+        <nav class="column-nav" aria-label="Board columns">
+            <a href="#well-heading">What Went Well (<span id="well-count">0</span>)</a>
+            <a href="#delta-heading">Delta (<span id="delta-count">0</span>)</a>
+        </nav>
+
         <section class="column" data-column="well">
             <div class="column-header">
-                <h2>What Went Well</h2>
+                <h2 id="well-heading" tabindex="-1">What Went Well</h2>
             </div>
             <div class="cards" id="well-cards"></div>
         </section>
 
         <section class="column" data-column="delta">
             <div class="column-header">
-                <h2>Delta</h2>
+                <h2 id="delta-heading" tabindex="-1">Delta</h2>
                 <p class="column-subtitle">What Could Be Better</p>
             </div>
             <div class="cards" id="delta-cards"></div>

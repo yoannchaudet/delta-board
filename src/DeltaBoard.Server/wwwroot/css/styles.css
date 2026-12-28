@@ -592,6 +592,11 @@ footer:has(.attribution) {
     font-weight: var(--font-weight-regular);
 }
 
+.column-nav,
+.view-added-card {
+    display: none;
+}
+
 .column {
     background-color: var(--color-white);
     border-radius: var(--radius-md);
@@ -1009,6 +1014,41 @@ button.card-votes:active {
     .card-input-buttons {
         flex-direction: column;
         gap: var(--space-sm);
+    }
+
+    .board:has(#last-added-card) .card-input-bar:not(.editing-well, .editing-delta) .view-added-card {
+        display: block;
+        color: var(--color-brown);
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .column-nav {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        justify-content: space-evenly;
+        background-color: var(--color-white);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-surface);
+    }
+
+    .column-nav a {
+        padding: var(--space-md) var(--space-sm);
+        color: var(--color-brown);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-semibold);
+        text-align: center;
+    }
+
+    .column :is(h2, .card, button) {
+        scroll-margin-top: calc(var(--space-4xl) + var(--space-lg));
+    }
+
+    #last-added-card:focus {
+        outline: var(--focus-outline-width) var(--focus-outline-style) var(--color-focus-ring);
+        outline-offset: var(--focus-outline-offset);
     }
 
     .quorum-banner-wrapper.visible .quorum-banner {

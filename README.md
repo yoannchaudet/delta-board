@@ -19,6 +19,7 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 ## Key Features
 
 - **Real-time collaboration** via WebSockets
+- **Mobile navigation** - Jump to either column, check card counts, or select **View added card** to find your latest card
 - **Persistent local storage** - Your boards survive browser restarts
 - **Voting system** - Prioritize what matters most
 - **Card ownership** - Edit your own cards, vote on anyone's

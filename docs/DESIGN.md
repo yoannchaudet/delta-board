@@ -153,6 +153,14 @@ To prevent a flash of the wrong theme on page load, a small inline script in `<h
 
 All colors are defined as CSS custom properties in `shared.css`. The dark palette is applied via a `[data-theme="dark"]` selector that overrides the `:root` values.
 
+## Mobile column navigation
+
+At viewport widths of 768px or less, both columns stay on the page. A sticky
+navigation bar links to each heading and shows the number of visible cards in
+each column, including during review. Adding a card doesn't scroll the page.
+The editor links to the last card you added in this tab until you delete it
+or reload the board. The client doesn't store or sync this selection.
+
 ## Limitations by Design
 
 - Maximum 20 concurrent participants per board

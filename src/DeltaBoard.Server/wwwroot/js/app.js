@@ -104,6 +104,7 @@ function initBoard(boardId) {
     // Editing state - null when creating new, card object when editing
     let editingCard = null;
     let editingOriginCardId = null;
+    let lastAddedCardId = null;
 
     // Ready state
     let isReady = false;
@@ -415,6 +416,9 @@ function initBoard(boardId) {
         if (!validateLocalCardOp(op, state, state.phase, connection.getClientId())) {
             return;
         }
+        if (op.action === 'create') {
+            lastAddedCardId = op.cardId;
+        }
         applyCardOpAndPersist(op);
         const opId = connection.broadcast(op);
         dedup.markSeen(opId);
@@ -518,6 +522,7 @@ function initBoard(boardId) {
     function renderColumn(container, column) {
         container.innerHTML = '';
         const cards = getVisibleCards(state, column);
+        document.getElementById(`${column}-count`).textContent = cards.length;
 
         // In review phase, sort by vote count descending
         if (state.phase === 'reviewing') {
@@ -533,6 +538,10 @@ function initBoard(boardId) {
         const el = document.createElement('div');
         el.className = 'card';
         el.dataset.cardId = card.id;
+        if (card.id === lastAddedCardId) {
+            el.id = 'last-added-card';
+            el.tabIndex = -1;
+        }
         el.setAttribute('role', 'group');
         el.setAttribute('aria-label', `Card: ${card.text}`);
 
@@ -736,11 +745,7 @@ function initBoard(boardId) {
             }
         }
 
-        const columnHeading = document.querySelector(
-            `.column[data-column="${card.column}"] .column-header h2`
-        );
-        columnHeading.tabIndex = -1;
-        columnHeading.focus();
+        document.getElementById(`${card.column}-heading`).focus();
         announce('Card deleted.');
     }
 }
