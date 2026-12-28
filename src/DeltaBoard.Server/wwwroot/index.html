@@ -45,9 +45,12 @@
             <span id="participant-count" class="participant-count" style="display: none;"><span id="participant-number" class="participant-number"></span> online<span id="ready-count" class="ready-count"></span></span>
             <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
             <button id="reconnect-btn" class="btn-reconnect" style="display: none;">Reconnect</button>
-            <button id="download-btn" class="btn-export" style="display: none;">&#x2B07;&#xFE0E; Export Markdown</button>
-            <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;"><span class="btn-ready-check">&#x2714;</span> I'm ready</button>
-            <button id="theme-toggle" class="btn-theme-toggle" aria-label="Theme: Auto" title="Theme: Auto">&#x25D1;</button>
+            <button id="copy-invite-btn" class="btn-header" hidden>Copy invite link</button>
+            <div class="header-actions">
+                <button id="download-btn" class="btn-header" style="display: none;">&#x2B07;&#xFE0E; Export Markdown</button>
+                <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;"><span class="btn-ready-check">&#x2714;</span> I'm ready</button>
+                <button id="theme-toggle" class="btn-theme-toggle" aria-label="Theme: Auto" title="Theme: Auto">&#x25D1;</button>
+            </div>
         </div>
     </header>
 
@@ -77,6 +80,12 @@
 
     <div id="edit-overlay" class="edit-overlay"></div>
     <main id="board-page" class="board" style="display: none;">
+        <div id="invite-feedback" class="invite-feedback" popover>
+            <p id="invite-message"></p>
+            <input id="invite-link" type="text" aria-label="Invite link" aria-describedby="invite-message invite-hint" readonly hidden>
+            <p id="invite-hint">Keep this board open while others join so they can sync your changes.</p>
+            <button class="btn-header" popovertarget="invite-feedback" popovertargetaction="hide">Close</button>
+        </div>
         <div id="quorum-banner-wrapper" class="quorum-banner-wrapper">
             <section class="quorum-banner">
                 <div class="quorum-banner-text">

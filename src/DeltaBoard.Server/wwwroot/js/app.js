@@ -77,8 +77,37 @@ function init() {
         const boardId = getBoardId();
         document.getElementById('board-title').textContent = boardId;
 
+        initInviteLink(boardId);
         initBoard(boardId);
     }
+}
+
+function initInviteLink(boardId) {
+    const button = document.getElementById('copy-invite-btn');
+    const feedback = document.getElementById('invite-feedback');
+    const message = document.getElementById('invite-message');
+    const hint = document.getElementById('invite-hint');
+    const link = document.getElementById('invite-link');
+    link.value = `${window.location.origin}/board/${boardId}`;
+    button.hidden = false;
+
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(link.value);
+        } catch {
+            message.textContent = 'Could not copy automatically. Copy the selected link instead.';
+            link.hidden = false;
+            feedback.showPopover();
+            link.focus();
+            link.select();
+            return;
+        }
+
+        message.textContent = 'Invite link copied.';
+        link.hidden = true;
+        feedback.showPopover();
+        announce(`${message.textContent} ${hint.textContent}`);
+    });
 }
 
 /**
@@ -865,6 +894,7 @@ function showErrorOverlay(code, message) {
 
     messageEl.textContent = friendlyMessages[code] || message;
     boardPage.style.display = 'none';
+    document.getElementById('copy-invite-btn').hidden = true;
     document.getElementById('reconnect-btn').style.display = 'none';
     document.getElementById('connection-status').style.display = 'none';
     overlay.style.display = '';

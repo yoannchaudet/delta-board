@@ -5,12 +5,15 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: var(--space-lg);
 }
 
 .header-brand {
     display: flex;
     align-items: center;
     gap: var(--space-md);
+    min-width: 0;
+    max-width: 100%;
 }
 
 .header-logo {
@@ -21,10 +24,13 @@ header {
 .header-title {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .breadcrumb {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: baseline;
     gap: var(--space-sm);
 }
@@ -49,6 +55,8 @@ header {
 }
 
 .breadcrumb-current {
+    flex: 1 1 5rem;
+    overflow-wrap: anywhere;
     font-size: var(--font-size-heading-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-brown);
@@ -88,6 +96,7 @@ header {
 .app-version {
     color: var(--color-text-light);
     font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
 }
 
 footer:has(.attribution) {
@@ -157,8 +166,39 @@ footer:has(.attribution) {
 
 .header-actions {
     display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: var(--space-lg);
+    max-width: 100%;
+}
+
+.invite-feedback {
+    inset: auto 0 var(--space-lg);
+    margin: auto;
+    width: min(24rem, 90%);
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-raised);
+    background: var(--color-white);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+}
+
+.invite-feedback > * + * {
+    margin-top: var(--space-sm);
+}
+
+.invite-feedback input {
+    width: 100%;
+    padding: var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: inherit;
+    font-size: var(--font-size-body);
 }
 
 .btn-theme-toggle {
@@ -607,7 +647,7 @@ footer:has(.attribution) {
     border-top: 4px solid var(--color-delta);
 }
 
-.btn-export {
+.btn-header {
     height: 2rem;
     padding: 0 var(--space-sm);
     border: 1px solid var(--color-border);
@@ -621,7 +661,7 @@ footer:has(.attribution) {
     line-height: var(--line-height-control);
 }
 
-.btn-export:hover {
+.btn-header:hover {
     color: var(--color-text);
     border-color: var(--color-text-light);
 }
@@ -996,8 +1036,12 @@ button.card-votes:active {
 @media (max-width: 768px) {
     header {
         flex-direction: column;
-        gap: var(--space-lg);
+        padding-inline: var(--space-lg);
         text-align: center;
+    }
+
+    .header-actions {
+        gap: var(--space-sm);
     }
 
     .board {

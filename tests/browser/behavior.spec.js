@@ -28,6 +28,62 @@ test('creates and reopens a locally persisted board', async ({ page }) => {
   expect(page.url()).toBe(boardUrl);
 });
 
+test('copies only the board invite link and announces success', async ({ page }) => {
+  const copy = page.getByRole('button', { name: 'Copy invite link' });
+  await page.goto('/');
+  await expect(copy).toBeHidden();
+
+  const boardId = uniqueBoardId('invite');
+  await page.goto(`/board/${boardId}?source=private#notes`);
+  await page.evaluate(() => {
+    let clipboardText;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async text => { clipboardText = text; },
+        readText: async () => clipboardText
+      }
+    });
+  });
+  await copy.press('Enter');
+  await expect(page.getByText('Invite link copied.', { exact: true })).toBeVisible();
+  await expect(page.locator('#app-announcer')).toContainText('Invite link copied. Keep this board open');
+  expect(await page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(`${new URL(page.url()).origin}/board/${boardId}`);
+  await expect(page.getByRole('textbox', { name: 'Invite link' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(copy).toBeFocused();
+});
+
+for (const clipboard of ['unavailable', 'denied']) {
+  test(`selects the invite link for manual copying when clipboard access is ${clipboard}`, async ({ context, page }) => {
+    const boardId = uniqueBoardId('invite-review');
+    await seedClient(context, {
+      boardId,
+      board: { version: 1, phase: 'reviewing', cards: [], votes: [] }
+    });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openBoard(page, boardId);
+    await page.evaluate(mode => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: mode === 'unavailable' ? undefined : {
+          writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); }
+        }
+      });
+    }, clipboard);
+    await page.getByRole('button', { name: 'Copy invite link' }).click();
+    const link = page.getByRole('textbox', { name: 'Invite link' });
+    await expect(link).toBeFocused();
+    await expect(link).toHaveValue(page.url());
+    await expect(link).toHaveAccessibleDescription(/Copy the selected link.*Keep this board open/);
+    expect(await link.evaluate(input => input.value.slice(input.selectionStart, input.selectionEnd)))
+      .toBe(page.url());
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(link).toBeHidden();
+  });
+}
+
 test('synchronizes cards, ownership, edits, votes, and deletion', async ({ browser, isMobile }) => {
   const boardId = uniqueBoardId('sync');
   const ownerContext = await browser.newContext();
@@ -127,6 +183,7 @@ test('rejects a duplicate browser identity with a friendly error', async ({ cont
   await duplicate.goto(`/board/${boardId}`);
 
   await expect(duplicate.locator('#error-overlay')).toBeVisible();
+  await expect(duplicate.getByRole('button', { name: 'Copy invite link' })).toBeHidden();
   await expect(duplicate.locator('#error-message'))
     .toHaveText('This board is already open in another tab.');
 });

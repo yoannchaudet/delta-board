@@ -56,6 +56,12 @@ Boards use human-readable URLs with collision-resistant hashing:
 - **Board ID format**: `{adjective}-{noun}-{hash}` (e.g., `cosmic-waffle-x7k2`)
 - **Total combinations**: 20 adjectives × 20 nouns × 36⁴ = 671,846,400 unique boards
 
+In both board phases, **Copy invite link** copies the current origin and board
+path without query parameters or fragments. If the browser blocks clipboard
+access or lacks the Clipboard API, the app selects the URL for manual copying.
+Keep the board open while participants join. They get the board state from
+connected peers, not from the server.
+
 ## Container Deployment
 
 The server is packaged as a multi-stage Docker image (Alpine-based, self-contained single-file publish).

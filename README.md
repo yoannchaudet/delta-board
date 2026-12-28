@@ -12,7 +12,7 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 ## How It Works
 
 1. **Create a board** - Generate a unique URL instantly, no signup required
-2. **Share with your team** - Send the URL to participants (up to 20 people)
+2. **Share with your team** - Select **Copy invite link** and send the link to participants (up to 20 people). Keep the board open while they join so they can sync your changes.
 3. **Collaborate in real-time** - Add cards, vote on items, discuss improvements
 4. **Export and close** - Download as Markdown when done
 
