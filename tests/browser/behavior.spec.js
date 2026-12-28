@@ -109,8 +109,16 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
   const boardId = uniqueBoardId('review');
   const ownerContext = await browser.newContext();
   const peerContext = await browser.newContext();
-  await seedClient(ownerContext, { clientId: 'client-owner' });
-  await seedClient(peerContext, { clientId: 'client-peer' });
+  const card = { column: 'well', authorId: 'client-owner', rev: 1, isDeleted: false };
+  const cards = [
+    { ...card, id: 'card-0-b', text: 'Clear goals' },
+    { ...card, id: 'card-0-a', text: 'Shared context' }
+  ];
+  const board = { version: 1, phase: 'forming', cards, votes: [] };
+  await seedClient(ownerContext, { clientId: 'client-owner', boardId, board });
+  await seedClient(peerContext, {
+    clientId: 'client-peer', boardId, board: { ...board, cards: [...cards].reverse() }
+  });
   const owner = await ownerContext.newPage();
   const peer = await peerContext.newPage();
 
@@ -119,10 +127,15 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await openBoard(peer, boardId);
     await waitForParticipants(owner, 2);
 
+    const ownerCards = owner.locator('#well-cards .card-content');
+    const peerCards = peer.locator('#well-cards .card-content');
+    await expect(ownerCards).toHaveText(['Clear goals', 'Shared context']);
+    await expect(peerCards).toHaveText(['Shared context', 'Clear goals']);
+
     await owner.locator('#card-input-text').fill('Ready to export');
     await owner.getByRole('button', { name: /Add to Went Well/ }).click();
-    await expect(cardWithText(peer, 'Ready to export')).toBeVisible();
-    await peer.getByTitle('Vote').click();
+    await cardWithText(peer, 'Ready to export').getByTitle('Vote').click();
+    await expect(cardWithText(owner, 'Ready to export').locator('.card-votes')).toHaveText('1');
 
     await owner.getByRole('button', { name: /I'm ready/ }).click();
     await peer.getByRole('button', { name: /I'm ready/ }).click();
@@ -132,6 +145,9 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await owner.getByRole('button', { name: 'Start Review' }).click();
     await expect(peer.locator('#phase-chip')).toBeVisible();
     await expect(peer.locator('.card-input')).toBeHidden();
+    const reviewOrder = ['Ready to export', 'Shared context', 'Clear goals'];
+    await expect(ownerCards).toHaveText(reviewOrder);
+    await expect(peerCards).toHaveText(reviewOrder);
 
     const downloadPromise = owner.waitForEvent('download');
     await owner.getByRole('button', { name: /Export Markdown/ }).click();
@@ -141,7 +157,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     let content = '';
     for await (const chunk of markdown) content += chunk.toString();
     expect(content).toContain(`# ${boardId}`);
-    expect(content).toContain('- Ready to export (1 vote)');
+    expect(content).toContain('- Ready to export (1 vote)\n- Shared context (0 votes)\n- Clear goals (0 votes)');
     expect(content).toContain('## Delta\n\n_No cards._');
   } finally {
     await ownerContext.close();

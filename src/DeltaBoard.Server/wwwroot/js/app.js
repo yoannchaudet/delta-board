@@ -13,7 +13,7 @@ import { applyCardOp, applyVote, getVisibleCards, getVoteCount, hasVoted } from 
 import { saveBoard, loadBoard } from './storage.js';
 import { createSyncManager } from './sync.js';
 import { createDedup } from './dedup.js';
-import { generateMarkdown, quorumNeeded } from './review.js';
+import { generateMarkdown, getReviewCards, quorumNeeded } from './review.js';
 import {
     validateIncomingCardOp,
     validateIncomingVoteOp,
@@ -517,12 +517,9 @@ function initBoard(boardId) {
 
     function renderColumn(container, column) {
         container.innerHTML = '';
-        const cards = getVisibleCards(state, column);
-
-        // In review phase, sort by vote count descending
-        if (state.phase === 'reviewing') {
-            cards.sort((a, b) => getVoteCount(state, b.id) - getVoteCount(state, a.id));
-        }
+        const cards = state.phase === 'reviewing'
+            ? getReviewCards(state, column)
+            : getVisibleCards(state, column);
 
         for (const card of cards) {
             container.appendChild(renderCard(card));

@@ -65,6 +65,20 @@ describe('review presentation', () => {
         expect(markdown).not.toContain('Do not export');
     });
 
+    it('exports tied cards by ID regardless of local insertion order', () => {
+        const cards = [
+            { id: 'delta-b', column: 'delta', text: 'Clearer goals' },
+            { id: 'delta-a', column: 'delta', text: 'Shorter meetings' }
+        ];
+        const votes = cards.map(card => ({ cardId: card.id, voterId: 'peer', isDeleted: false }));
+        const state = { phase: 'reviewing', cards, votes };
+        const peer = { ...state, cards: [...cards].reverse() };
+
+        const markdown = generateMarkdown('test-board', state);
+        expect(markdown).toContain('## Delta\n\n- Shorter meetings (1 vote)\n- Clearer goals (1 vote)\n');
+        expect(generateMarkdown('test-board', peer)).toBe(markdown);
+    });
+
     it('exports explicit empty states', () => {
         expect(generateMarkdown('empty-board', {
             phase: 'reviewing',

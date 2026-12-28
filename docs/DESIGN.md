@@ -25,6 +25,7 @@ Key properties:
 - Senders do not wait for acknowledgments; operations are eventually consistent
 - Card edits use a per card monotonically increasing `rev` so late operations cannot overwrite newer ones
 - Vote state converges with an LWW boolean per (cardId, voterId) using a monotonic rev
+- Review and Markdown export sort each column by descending vote count, then by ascending card ID. This keeps ties consistent even when clients receive cards in different orders. Forming keeps the local insertion order.
 
 CRDTs may be used as a future implementation detail, but the current design relies on simple idempotency, retries, and per entity revisions.
 
