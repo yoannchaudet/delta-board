@@ -42,6 +42,11 @@ Client state is persisted in localStorage using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 
+**Clone** in the board list and **New round** in review open the same dialog.
+Only **Create copy** saves a new forming board under a new ID. It copies the
+cards and includes votes only if you select **Keep votes**. The original board
+stays in review. The client doesn't broadcast the copy to the original board.
+
 ## URL Format
 
 Boards use human-readable URLs with collision-resistant hashing:

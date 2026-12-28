@@ -64,6 +64,10 @@ test('tracks review and 404 accessibility baselines', async ({ browser }, testIn
       await expect(page.locator('#phase-chip')).toBeVisible();
       expect(await violationIds(page)).toEqual([]);
 
+      await page.getByRole('button', { name: 'New round' }).click();
+      await expect(page.getByRole('dialog', { name: 'Copy board' })).toBeVisible();
+      expect(await violationIds(page)).toEqual([]);
+
       await page.goto('/not-found-for-accessibility');
       expect(await violationIds(page)).toEqual([]);
     } finally {

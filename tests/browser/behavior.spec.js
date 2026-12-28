@@ -3,6 +3,7 @@ import {
   BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
@@ -26,6 +27,67 @@ test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.reload();
   await expect(cardWithText(page, 'A persistent thought')).toBeVisible();
   expect(page.url()).toBe(boardUrl);
+});
+
+for (const { action, dismiss, keep } of [
+  { action: 'Clone', dismiss: 'Cancel', keep: true },
+  { action: 'New round', dismiss: 'Escape', keep: false }
+]) {
+  test(`${action}: ${dismiss} creates nothing, Create copy ${keep ? 'keeps' : 'clears'} votes`, async ({ page }) => {
+    const boardId = uniqueBoardId('source');
+    const source = { ...populatedBoard, phase: 'reviewing' };
+    await page.goto('/');
+    await page.evaluate(({ boardId, source }) => {
+      localStorage.setItem(`deltaboard-${boardId}`, JSON.stringify(source));
+    }, { boardId, source });
+    if (action === 'New round') {
+      await openBoard(page, boardId);
+    } else {
+      await page.reload();
+    }
+
+    const trigger = page.getByRole('button', { name: action });
+    const dialog = page.getByRole('dialog', { name: 'Copy board' });
+    const keepVotes = dialog.getByRole('checkbox', { name: 'Keep votes' });
+    const startUrl = page.url();
+    const keys = await page.evaluate(() => Object.keys(localStorage).sort());
+    await trigger.press('Enter');
+    await expect(keepVotes).toBeFocused();
+    await keepVotes.check();
+    if (dismiss === 'Escape') {
+      await page.keyboard.press('Escape');
+    } else {
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+    }
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(page.url()).toBe(startUrl);
+    expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(keys);
+
+    await trigger.click();
+    await expect(keepVotes).not.toBeChecked();
+    if (keep) await keepVotes.check();
+    await dialog.getByRole('button', { name: 'Create copy' }).click();
+    await expect(page).toHaveURL(/\/board\/[a-z]+-[a-z]+-[a-z0-9]{4}$/);
+    await expect(page.locator('#card-input-text')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New round' })).toBeHidden();
+    const { original, copy } = await page.evaluate(id => ({
+      original: JSON.parse(localStorage.getItem(`deltaboard-${id}`)),
+      copy: JSON.parse(localStorage.getItem(`deltaboard-${location.pathname.split('/').pop()}`))
+    }), boardId);
+    expect(original).toMatchObject(source);
+    expect(copy).toMatchObject({ ...populatedBoard, votes: keep ? source.votes : [] });
+  });
+}
+
+test('shows an error if a board disappears before Create copy', async ({ context, page }) => {
+  await seedClient(context, { board: { ...populatedBoard, phase: 'reviewing' } });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Clone' }).click();
+  await page.evaluate(id => localStorage.removeItem(`deltaboard-${id}`), BOARD_ID);
+  await page.getByRole('button', { name: 'Create copy' }).click();
+  await expect(page.getByRole('alert')).toContainText('no longer available');
+  await expect(page).toHaveURL('/');
 });
 
 test('synchronizes cards, ownership, edits, votes, and deletion', async ({ browser, isMobile }) => {

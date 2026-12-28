@@ -16,11 +16,10 @@ separate approval and updated acceptance evidence.
 | Landing page | Create a board | Navigate to a unique `/board/{id}` URL and persist an empty forming board locally. |
 | Landing page with saved boards | Reopen a board | Navigate to that board with its locally persisted cards, votes, and phase. |
 | Saved board | Delete it and confirm | Remove only that local board. Other participants and their data are unaffected. |
-| Reviewing board | Clone it | Create a new forming board. The native prompt's OK path retains votes; its Cancel path clears votes. |
+| Reviewing board | Select **Clone** in the board list or **New round** in review | Open a dialog with **Keep votes** unchecked. |
+| Copy dialog | Select **Create copy** | Open a new forming board with the same cards and only include votes if selected. Leave the original unchanged. |
+| Copy dialog | Select **Cancel** or press Escape | Return focus to the trigger without creating a board or navigating. |
 | Unknown route | Navigate directly | Return the branded 404 page with HTTP 404. |
-
-The clone prompt's use of “Cancel” to mean “clear votes” is an **existing defect**. A
-future copy or interaction change must be reviewed separately.
 
 ## Forming phase
 

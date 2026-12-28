@@ -86,18 +86,12 @@ If the group decides they need more writing time after discussion has started, t
 
 ## Cloning for a New Writing Round
 
-From Reviewing, participants may create a new board based on the current one.
+Select **New round** during review or **Clone** in the board list. To include
+the original votes, select **Keep votes**. Otherwise, voting starts from zero.
+Select **Create copy** to open a new forming board with the same cards. Share
+its new URL with the group. The original board stays in review.
 
-The new board:
-
-- Starts in Forming
-- Copies cards
-- Optionally resets all votes
-- Has a new URL
-
-This represents a new writing round rather than a continuation of the original one.
-
-Any client can do this operation. It is a client one that requires a social action (i.e. sharing the new board URL).
+To leave without creating a board, select **Cancel** or press Escape.
 
 ## Late Joiners
 
