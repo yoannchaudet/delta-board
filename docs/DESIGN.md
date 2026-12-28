@@ -24,13 +24,19 @@ corners. The category illustrations and vote star are inline SVGs. The vote
 button exposes its selected state with `aria-pressed` and a filled star. During
 review, a static count replaces each button.
 
+When you edit a card, the composer becomes a modal dialog. The client makes
+the dimmed controls inert and keeps keyboard focus inside the editor. Saving
+or canceling returns focus to the card's **Edit** button, even after a move.
+If a participant starts review while you edit, focus moves to **Reviewing**.
+
 ### Review readiness
 
 During forming, the client uses `participantCount` and `readyCount` from each
 `welcome` and `participantsUpdate` message to update the header and review banner.
 Both use the same [readiness threshold](LIFE_CYCLE.md#quorum) from `quorumNeeded`.
 Joining or leaving can change whether **Start Review** appears, but only a
-participant's confirmation starts review.
+participant's confirmation starts review. The **I'm ready** button uses an
+empty circle or a checkmark as well as `aria-pressed` to show your state.
 
 ## Operation-Based Design
 
@@ -58,10 +64,13 @@ CRDTs may be used as a future implementation detail, but the current design reli
 
 ### Connection recovery
 
+The header shows static text while the client reconnects or is disconnected.
 If the server rejects a duplicate client or a connection to a full board, the
-client keeps the error visible until it receives `welcome`. The transition to
-`ready` dismisses the error, restores the connection indicator, and moves focus
-to the board. Connections without an error overlay leave focus unchanged.
+error replaces the board as the main landmark. Focus moves to the error heading.
+The **Reconnect** button retains focus while a status region reports progress
+or failure. The client keeps the error visible until it receives `welcome`.
+It then restores the connection indicator and returns focus to the board or
+to the interrupted editor, preserving the pending edit.
 
 ### Local Storage Schema
 

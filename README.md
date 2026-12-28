@@ -18,7 +18,8 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 5. **Export and close** - Download as Markdown when done
 
 If you open the same board in two tabs, close the first tab and select **Reconnect**
-in the second tab. You can continue without reloading the page.
+in the second tab. If the board is full, wait for someone to leave before you
+reconnect. The error page reports the retry status without a page reload.
 
 ## Key Features
 
@@ -27,6 +28,7 @@ in the second tab. You can continue without reloading the page.
 - **Voting system** - Saved boards, clones, review, and Markdown export count only votes on visible cards
 - **Folded notes** - Read both categories side by side on desktop or one after the other on mobile
 - **Card ownership** - Edit your own cards. Select the star on a teammate's card to vote, or select the filled star to remove your vote.
+- **Keyboard editing** - Use Tab and Shift+Tab to move between editor controls. Press Escape to cancel. Saving or canceling returns focus to the card.
 - **Export to Markdown** - Keep the same card order everyone sees in review, even when votes tie
 - **No accounts** - Anonymous, instant access
 - **Dark theme** - Follows OS preference, with manual toggle

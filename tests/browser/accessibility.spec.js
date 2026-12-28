@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { openBoard, populatedBoard, seedClient } from './helpers.js';
+import { openBoard, populatedBoard, seedClient, uniqueBoardId } from './helpers.js';
 
 async function violationIds(page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -187,6 +187,94 @@ test('exposes connection, readiness, and vote state', async ({ browser }) => {
   }
 });
 
+for (const theme of ['light', 'dark']) {
+  test(`keeps the dimmed board inactive while editing (${theme})`, async ({ context, page }) => {
+    const boardId = uniqueBoardId('edit');
+    await seedClient(context, { boardId, board: populatedBoard, theme });
+    await openBoard(page, boardId);
+    await page.getByRole('button', { name: /I'm ready/ }).click();
+    await expect(page.getByRole('button', { name: 'Start Review' })).toBeVisible();
+
+    const edit = page.getByRole('button', { name: 'Edit card: Clear collaboration' });
+    await edit.press('Enter');
+    const editor = page.getByRole('dialog', { name: 'Editing · What went well' });
+    await expect(editor).toHaveAttribute('aria-modal', 'true');
+    const text = editor.getByRole('textbox');
+    await expect(text).toBeFocused();
+    await text.fill('Unsaved changes');
+
+    for (const selector of ['#ready-btn', '#start-review-btn', '.btn-card-action', 'footer a']) {
+      await page.locator(selector).first().focus();
+      await expect(text).toBeFocused();
+    }
+    expect(await violationIds(page)).toEqual([]);
+
+    await page.locator('#edit-overlay').click({ position: { x: 2, y: 2 } });
+    await expect(edit).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('#start-review-btn').focus();
+    await expect(page.locator('#start-review-btn')).toBeFocused();
+  });
+}
+
+test('cycles through enabled editor controls in both directions and saves a move', async ({ context, page }) => {
+  const boardId = uniqueBoardId('edit-focus');
+  await seedClient(context, { boardId, board: populatedBoard });
+  await openBoard(page, boardId);
+  await page.getByRole('button', { name: 'Edit card: Clear collaboration' }).press('Enter');
+  const editor = page.getByRole('dialog');
+  const text = editor.getByRole('textbox');
+  const cancel = editor.getByRole('button', { name: 'Cancel' });
+  const well = editor.getByRole('button', { name: 'Save to Went well' });
+  const delta = editor.getByRole('button', { name: 'Save to Delta' });
+
+  await text.fill('');
+  await page.keyboard.press('Tab');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(text).toBeFocused();
+  await text.fill('Moved card');
+  for (const control of [well, delta, cancel, text]) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  for (const control of [cancel, delta]) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(control).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  const deltaCards = page.locator('#delta-cards');
+  await expect(deltaCards.getByRole('button', { name: 'Edit card: Moved card' })).toBeFocused();
+  await expect(editor).toHaveCount(0);
+
+  await page.keyboard.press('Enter');
+  await text.fill('Updated card');
+  await text.press('ControlOrMeta+Shift+Enter');
+  await expect(deltaCards.getByRole('button', { name: 'Edit card: Updated card' })).toBeFocused();
+  await expect(editor).toHaveCount(0);
+});
+
+test('Escape cancels edits from every editor control', async ({ context, page }) => {
+  const boardId = uniqueBoardId('edit-escape');
+  await seedClient(context, { boardId, board: populatedBoard });
+  await openBoard(page, boardId);
+  const edit = page.getByRole('button', { name: 'Edit card: Clear collaboration' });
+  const editor = page.getByRole('dialog');
+  const text = editor.getByRole('textbox');
+  for (const control of [
+    text,
+    editor.getByRole('button', { name: 'Save to Went well' }),
+    editor.getByRole('button', { name: 'Save to Delta' }),
+    editor.getByRole('button', { name: 'Cancel' })
+  ]) {
+    await edit.press('Enter');
+    await text.fill('Unsaved changes');
+    await control.press('Escape');
+    await expect(edit).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Add card' })).toHaveValue('');
+  }
+});
+
 test('restores focus after editing and deletion', async ({ context, page }) => {
   const boardId = `focus-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   await seedClient(context, {
@@ -214,7 +302,13 @@ test('restores focus after editing and deletion', async ({ context, page }) => {
   await expect(page.getByRole('heading', { name: 'What Went Well' })).toBeFocused();
 });
 
-test('restores focus when review removes the active card controls', async ({ browser }) => {
+for (const editing of [false, true]) {
+  test(`restores focus when review removes the active ${editing ? 'editor' : 'card controls'}`, async ({ browser }) => {
+    await checkReviewFocus(browser, editing);
+  });
+}
+
+async function checkReviewFocus(browser, editing) {
   const boardId = `review-focus-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
   const ownerContext = await browser.newContext();
   const peerContext = await browser.newContext();
@@ -238,6 +332,10 @@ test('restores focus when review removes the active card controls', async ({ bro
 
     const edit = owner.getByRole('button', { name: 'Edit card: Clear collaboration' });
     await edit.focus();
+    if (editing) {
+      await owner.keyboard.press('Enter');
+      await expect(owner.getByRole('dialog').getByRole('textbox')).toBeFocused();
+    }
     await peer.getByRole('button', { name: /I'm ready/ }).click();
     const startReview = peer.getByRole('button', { name: 'Start Review' });
     await expect(startReview).toBeVisible();
@@ -245,11 +343,13 @@ test('restores focus when review removes the active card controls', async ({ bro
     await startReview.click();
 
     await expect(owner.locator('#phase-chip')).toBeFocused();
+    await expect(owner.locator('#edit-overlay')).toBeHidden();
+    await expect(owner.getByRole('button', { name: 'Export Markdown' })).toBeVisible();
   } finally {
     await ownerContext.close();
     await peerContext.close();
   }
-});
+}
 
 test('shows owned-card actions on touch viewports', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Touch visibility is covered by the mobile project.');

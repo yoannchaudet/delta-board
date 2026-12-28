@@ -41,7 +41,9 @@
             <span id="offline-chip" class="phase-chip offline-chip" style="display: none;">Offline</span>
         </div>
         <div class="header-actions">
-            <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
+            <span id="connection-status" class="status-indicator" role="status" aria-live="polite">
+                <span class="visually-hidden">Connection status: </span><span class="connection-state"></span>
+            </span>
             <span id="participant-count" class="participant-count" role="status" aria-atomic="true" style="display: none;">
                 <strong><span id="participant-number" class="participant-number"></span> online</strong>
                 <span id="ready-count" class="ready-count" hidden>
@@ -55,7 +57,10 @@
                 Export Markdown
             </button>
             <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="m4 12 5 5L20 6"/>
+                </svg>
                 I'm ready
             </button>
         </div>
@@ -90,16 +95,20 @@
         </section>
     </main>
 
-    <div id="error-overlay" class="error-overlay" style="display: none;">
+    <main id="error-overlay" class="error-overlay" style="display: none;">
         <div class="error-container">
-            <img src="/images/sad-delta.svg" alt="Sad delta" class="error-image">
+            <img src="/images/sad-delta.svg" alt="" class="error-image">
             <div class="error-text">
-                <h1>Something went wrong.</h1>
+                <h2 id="error-heading" tabindex="-1" aria-describedby="error-message"></h2>
                 <p id="error-message"></p>
-                <a href="/">Back to boards</a>
+                <p id="retry-status" role="status"></p>
+                <div class="error-actions">
+                    <button id="retry-btn" class="btn-reconnect" aria-disabled="true">Reconnect</button>
+                    <a href="/">Back to boards</a>
+                </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <div id="edit-overlay" class="edit-overlay"></div>
     <main id="board-page" class="board" style="display: none;">

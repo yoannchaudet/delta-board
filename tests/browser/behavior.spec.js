@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createVote } from '../../src/DeltaBoard.Server/wwwroot/js/types.js';
 import {
@@ -234,7 +235,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
   }
 });
 
-test('keeps the duplicate tab error until a retry succeeds', async ({ context }) => {
+test('keeps the duplicate tab error accessible until a retry succeeds', async ({ context, browserName }) => {
   const boardId = uniqueBoardId('duplicate');
   await seedClient(context, { clientId: 'same-client' });
   const first = await context.newPage();
@@ -248,23 +249,79 @@ test('keeps the duplicate tab error until a retry succeeds', async ({ context })
   const status = duplicate.locator('#connection-status');
   const reconnect = duplicate.getByRole('button', { name: 'Reconnect' });
 
-  await expect(overlay).toBeVisible();
-  await expect(duplicate.locator('#error-message'))
-    .toHaveText('This board is already open in another tab.');
-  await reconnect.click();
-  await expect(reconnect).toBeVisible();
+  await expect(duplicate.getByRole('main')).toHaveId('error-overlay');
+  const heading = overlay.getByRole('heading', { name: 'Board already open' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAccessibleDescription(/Close the other tab/);
+  await expect(reconnect).toBeEnabled();
+  expect((await new AxeBuilder({ page: duplicate }).analyze()).violations).toEqual([]);
+
+  // macOS WebKit skips buttons with plain Tab by default.
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await duplicate.keyboard.press(tab);
+  await expect(reconnect).toBeFocused();
+  await duplicate.keyboard.press('Enter');
+  await expect(overlay.getByRole('status')).toContainText('Could not reconnect');
+  await expect(reconnect).toBeFocused();
+  await expect(reconnect).toBeEnabled();
   await expect(overlay).toBeVisible();
   await expect(board).toBeHidden();
   await expect(status).toBeHidden();
 
-  await first.close();
-  await reconnect.click();
+  await first.goto('/');
+  await duplicate.keyboard.press('Enter');
   await expect(status).toHaveAttribute('title', 'Connected and syncing changes');
   await expect(overlay).toBeHidden();
   await expect(status).toBeVisible();
   await expect(reconnect).toBeHidden();
   await expect(board).toBeVisible();
   await expect(board).toBeFocused();
+});
+
+test('explains a full board and announces a pending retry without moving focus', async ({ page }) => {
+  let attempts = 0;
+  await page.routeWebSocket('**/ws', socket => {
+    attempts++;
+    if (attempts === 1) {
+      socket.send(JSON.stringify({ type: 'error', code: 'BOARD_FULL', message: 'Board is full' }));
+      socket.close({ code: 1008, reason: 'Board is full' });
+    }
+  });
+  await page.goto(`/board/${uniqueBoardId('full')}`);
+  const main = page.getByRole('main');
+  const heading = main.getByRole('heading', { name: 'Board full' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAccessibleDescription(/Wait for someone to leave/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  const retry = main.getByRole('button', { name: 'Reconnect' });
+  await retry.press('Enter');
+  await expect(main.getByRole('status')).toHaveText('Reconnecting...');
+  await expect(retry).toBeDisabled();
+  await expect(retry).toBeFocused();
+});
+
+test('keeps a pending edit when a rejected reconnect interrupts the editor', async ({ context, page }) => {
+  const boardId = uniqueBoardId('retry-edit');
+  await seedClient(context, { boardId, board: populatedBoard });
+  await openBoard(page, boardId);
+  await page.getByRole('button', { name: 'Edit card: Clear collaboration' }).press('Enter');
+  const draft = page.getByRole('dialog').getByRole('textbox');
+  await draft.fill('Unfinished edit');
+
+  await page.evaluate(() => window._connection.disconnect());
+  const other = await context.newPage();
+  await openBoard(other, boardId);
+  await page.evaluate(() => window._connection.reconnect());
+  await expect(page.getByRole('heading', { name: 'Board already open' })).toBeFocused();
+  await expect(page.locator('#edit-overlay')).toBeHidden();
+
+  await other.goto('/');
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Unfinished edit');
+  await draft.press('Escape');
+  await expect(page.getByRole('button', { name: 'Edit card: Clear collaboration' })).toBeFocused();
 });
 
 test('reconnects and converges locally created offline work', async ({ browser }) => {

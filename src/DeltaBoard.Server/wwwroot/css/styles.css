@@ -223,6 +223,11 @@ footer:has(.attribution) {
     color: var(--color-bg);
 }
 
+.btn-ready[aria-pressed="false"] path,
+.btn-ready[aria-pressed="true"] circle {
+    display: none;
+}
+
 .btn-ready .icon,
 .add-prefix .icon {
     width: 1.1rem;
@@ -253,29 +258,27 @@ footer:has(.attribution) {
 }
 
 .status-indicator {
-    width: var(--space-sm);
-    height: var(--space-sm);
-    border-radius: var(--radius-round);
-    background-color: var(--color-border);
-    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-delta-dark);
 }
 
 .status-indicator.connected {
+    width: var(--space-sm);
+    height: var(--space-sm);
+    border-radius: var(--radius-round);
+    flex-shrink: 0;
     background-color: var(--color-well);
 }
 
 .status-indicator.disconnected {
-    background-color: var(--color-error);
+    color: var(--color-error);
 }
 
-.status-indicator.connecting {
-    background-color: var(--color-delta);
-    animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
+@media (forced-colors: active) {
+    .status-indicator.connected {
+        border: var(--space-2xs) solid CanvasText;
+    }
 }
 
 .board {
@@ -359,16 +362,27 @@ footer:has(.attribution) {
     flex-shrink: 0;
 }
 
-.error-overlay .error-text h1 {
+.error-overlay .error-text h2 {
     font-size: var(--font-size-heading-md);
     font-weight: var(--font-weight-semibold);
     color: var(--color-brown);
     margin-bottom: var(--space-sm);
 }
 
-.error-overlay .error-text p {
+.error-overlay .error-text p:not(:empty) {
     color: var(--color-text-light);
     margin-bottom: var(--space-lg);
+}
+
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-lg);
+}
+
+.error-actions [aria-disabled="true"] {
+    cursor: wait;
 }
 
 .error-overlay .error-text a {
@@ -863,7 +877,7 @@ span.card-votes {
         display: none;
     }
 
-    .header-actions:has(.ready-count:not([hidden])) .status-indicator {
+    .header-actions:has(.ready-count:not([hidden])) .status-indicator.connected {
         align-self: flex-start;
         margin-top: var(--space-lg);
     }
@@ -937,5 +951,9 @@ span.card-votes {
 
     .error-overlay .error-image {
         width: 80px;
+    }
+
+    .error-actions {
+        justify-content: center;
     }
 }
