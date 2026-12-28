@@ -137,9 +137,11 @@ test('keeps board navigation separate from board actions', async ({ context, pag
   await expect(boardCard.getByRole('link', { name: /semantic-board/ })).toHaveCount(1);
   await expect(boardCard.getByRole('button', { name: /Clone board semantic-board/ }))
     .toHaveCount(1);
-  await expect(boardCard.getByRole('button', { name: /Delete board semantic-board/ }))
+  await expect(boardCard.getByRole('button', { name: 'Remove from this browser: semantic-board' }))
     .toHaveCount(1);
   await expect(boardCard.getByRole('link').getByRole('button')).toHaveCount(0);
+  expect(await boardCard.evaluate(card => card.scrollWidth <= card.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('exposes connection, readiness, and vote state', async ({ browser }) => {

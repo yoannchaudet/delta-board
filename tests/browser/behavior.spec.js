@@ -28,6 +28,48 @@ test('creates and reopens a locally persisted board', async ({ page }) => {
   expect(page.url()).toBe(boardUrl);
 });
 
+test('removes only the local copy and restores it when a peer rejoins', async ({ browser, page }) => {
+  const boardId = uniqueBoardId('restore');
+  const peerContext = await browser.newContext();
+  const peer = await peerContext.newPage();
+
+  try {
+    await openBoard(page, boardId);
+    await openBoard(peer, boardId);
+    await page.locator('#card-input-text').fill('Shared thought');
+    await page.getByRole('button', { name: /Add to Went Well/ }).click();
+    await expect(cardWithText(peer, 'Shared thought')).toBeVisible();
+    await peer.goto('/');
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Boards saved in this browser' })).toBeVisible();
+    await expect(page.getByText(/open its link and ask someone with a saved copy to join/)).toBeVisible();
+    const remove = page.getByRole('button', { name: `Remove from this browser: ${boardId}` });
+    await expect(remove).toHaveText('Remove from this browser');
+    let message;
+    page.once('dialog', dialog => {
+      message = dialog.message();
+      return dialog.dismiss();
+    });
+    await remove.click();
+    expect(message).toContain(`Remove "${boardId}" from this browser?`);
+    expect(message).toContain('Other browsers keep their copies.');
+    expect(message).toContain('only if someone with a saved copy joins');
+    await page.reload();
+    await expect(remove).toBeVisible();
+
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    await expect(page.locator('#boards-section')).toBeHidden();
+    await openBoard(page, boardId);
+    await expect(cardWithText(page, 'Shared thought')).toHaveCount(0);
+    await openBoard(peer, boardId);
+    await expect(cardWithText(page, 'Shared thought')).toBeVisible();
+  } finally {
+    await peerContext.close();
+  }
+});
+
 test('synchronizes cards, ownership, edits, votes, and deletion', async ({ browser, isMobile }) => {
   const boardId = uniqueBoardId('sync');
   const ownerContext = await browser.newContext();

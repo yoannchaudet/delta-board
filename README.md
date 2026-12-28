@@ -16,6 +16,11 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 3. **Collaborate in real-time** - Add cards, vote on items, discuss improvements
 4. **Export and close** - Download as Markdown when done
 
+Each participant's browser saves its own copy. The server doesn't store boards.
+**Remove from this browser** removes only your local copy. To restore a board,
+open its link and ask someone with a saved copy to join. The link alone can't
+recover the board.
+
 ## Key Features
 
 - **Real-time collaboration** via WebSockets

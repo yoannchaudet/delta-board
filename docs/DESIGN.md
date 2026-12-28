@@ -38,7 +38,13 @@ CRDTs may be used as a future implementation detail, but the current design reli
 
 ### Local Storage Schema
 
-Client state is persisted in localStorage using a versioned schema.
+The home page lists boards saved in this browser's `localStorage`.
+**Remove from this browser** deletes only the selected board's storage entry.
+It sends no deletion to other participants. The server keeps no board history,
+so recovery requires a participant with a saved copy to join the same board
+and sync its state.
+
+Clients store board state using a versioned schema.
 Each board carries a `version` field (currently `1`). Boards loaded without a version are treated as version `1`.
 When the schema changes in the future, clients can migrate or reset boards with an unsupported version.
 

@@ -34,6 +34,7 @@ function renderBoardsList() {
     if (!boardsSection || !boardsList) return;
 
     const boards = getAllBoards();
+    boardsList.innerHTML = '';
 
     if (boards.length === 0) {
         boardsSection.style.display = 'none';
@@ -41,7 +42,6 @@ function renderBoardsList() {
     }
 
     boardsSection.style.display = 'block';
-    boardsList.innerHTML = '';
 
     boards.forEach(board => {
         const card = createBoardCard(board);
@@ -81,7 +81,7 @@ function createBoardCard(board) {
         </a>
         <div class="board-card-actions">
             ${cloneButton}
-            <button class="btn-card-action btn-delete board-card-delete" aria-label="Delete board ${escapeHtml(board.id)}">Delete</button>
+            <button class="btn-card-action btn-delete board-card-delete">Remove from this browser</button>
         </div>
     `;
 
@@ -108,8 +108,11 @@ function createBoardCard(board) {
     }
 
     const deleteBtn = card.querySelector('.board-card-delete');
-    deleteBtn.addEventListener('click', (e) => {
-        if (confirm(`Delete board "${board.id}"? This cannot be undone.`)) {
+    deleteBtn.setAttribute('aria-label', `Remove from this browser: ${board.id}`);
+    deleteBtn.addEventListener('click', () => {
+        const message = `Remove "${board.id}" from this browser?\n\n` +
+            'Other browsers keep their copies. You can restore this board only if someone with a saved copy joins you at the same link.';
+        if (confirm(message)) {
             deleteBoard(board.id);
             renderBoardsList();
         }

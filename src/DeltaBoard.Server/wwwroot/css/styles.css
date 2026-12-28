@@ -912,6 +912,12 @@ button.card-votes:active {
 .boards-section h2 {
     font-size: var(--font-size-heading-sm);
     font-weight: var(--font-weight-semibold);
+    margin-bottom: var(--space-xs);
+}
+
+.boards-section p {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-light);
     margin-bottom: var(--space-lg);
 }
 
@@ -923,6 +929,8 @@ button.card-votes:active {
 
 .board-card {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
     justify-content: space-between;
     align-items: center;
     padding: var(--space-lg);
@@ -940,7 +948,7 @@ button.card-votes:active {
 
 .board-card-link {
     display: flex;
-    flex: 1;
+    flex: 1 1 auto;
     align-items: center;
     min-width: 0;
     color: inherit;
@@ -956,6 +964,8 @@ button.card-votes:active {
     font-weight: var(--font-weight-medium);
     margin-bottom: var(--space-2xs);
     display: flex;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: var(--space-sm);
 }
@@ -970,6 +980,7 @@ button.card-votes:active {
 
 .board-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     opacity: 0;
     transition: opacity 0.2s;
