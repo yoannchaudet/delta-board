@@ -42,7 +42,13 @@
             <span id="offline-chip" class="phase-chip offline-chip" style="display: none;">Offline</span>
         </div>
         <div class="header-actions">
-            <span id="participant-count" class="participant-count" style="display: none;"><span id="participant-number" class="participant-number"></span> online<span id="ready-count" class="ready-count"></span></span>
+            <span id="participant-count" class="participant-count" role="status" aria-atomic="true" style="display: none;">
+                <span id="participant-number" class="participant-number"></span> online
+                <span id="ready-count" class="ready-count" hidden>
+                    &middot; <span class="ready-number"></span> ready
+                    <span class="review-threshold">Review requires <span id="review-needed"></span></span>
+                </span>
+            </span>
             <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
             <button id="reconnect-btn" class="btn-reconnect" style="display: none;">Reconnect</button>
             <button id="download-btn" class="btn-export" style="display: none;">&#x2B07;&#xFE0E; Export Markdown</button>
@@ -80,8 +86,8 @@
         <div id="quorum-banner-wrapper" class="quorum-banner-wrapper">
             <section class="quorum-banner">
                 <div class="quorum-banner-text">
-                    <h3>The group is ready to review</h3>
-                    <p>You can start the review phase whenever you're ready.</p>
+                    <h3>Anyone can start the review</h3>
+                    <p>Starting review locks cards and votes.</p>
                 </div>
                 <button id="start-review-btn" class="btn btn-start-review">Start Review</button>
             </section>

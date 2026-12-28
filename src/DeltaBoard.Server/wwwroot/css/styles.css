@@ -181,6 +181,7 @@ footer:has(.attribution) {
 
 .btn-ready {
     height: 2rem;
+    white-space: nowrap;
     padding: 0 var(--space-md);
     border: 1px solid var(--color-well);
     border-radius: var(--radius-md);
@@ -224,8 +225,8 @@ footer:has(.attribution) {
     animation: tick 0.3s ease-out;
 }
 
-.ready-count {
-    display: inline;
+.review-threshold {
+    display: block;
 }
 
 .ready-count .ready-number {
@@ -1039,5 +1040,16 @@ button.card-votes:active {
 
     .error-overlay .error-image {
         width: 80px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-actions:has(.ready-count:not([hidden])) {
+        gap: var(--space-xs);
+    }
+
+    .quorum-banner {
+        gap: var(--space-md);
+        padding: var(--space-md);
     }
 }

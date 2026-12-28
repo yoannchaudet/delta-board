@@ -53,7 +53,10 @@ Unsaved composer text triggers a confirmation when returning to the board list.
 ## Readiness and review
 
 - Required readiness is all participants for groups of one or two, then 60% rounded up.
-- Reaching quorum shows the review banner. Dropping below quorum hides it.
+- During forming, the header shows how many participants are ready, including zero,
+  and how many must be ready. Both counts reflect the current group.
+- Reaching quorum shows a banner that explains anyone can start review.
+  Dropping below quorum hides it, including when someone joins or leaves.
 - Starting review requires confirmation and is irreversible for the board.
 - Review hides the composer and readiness controls, freezes edits and votes, shows the
   phase and export controls, and sorts each column by descending vote count.

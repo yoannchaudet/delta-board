@@ -13,8 +13,9 @@ A lightweight, privacy-first retrospective tool for teams to collaboratively ref
 
 1. **Create a board** - Generate a unique URL instantly, no signup required
 2. **Share with your team** - Send the URL to participants (up to 20 people)
-3. **Collaborate in real-time** - Add cards, vote on items, discuss improvements
-4. **Export and close** - Download as Markdown when done
+3. **Collaborate in real-time** - Add cards, vote on items, and select **I'm ready** when you're done
+4. **Review together** - The header shows how many people are ready and how many the group needs. Once enough people are ready, anyone can select **Start Review** to lock cards and votes.
+5. **Export and close** - Download as Markdown when done
 
 ## Key Features
 

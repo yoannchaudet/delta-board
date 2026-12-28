@@ -52,20 +52,16 @@ Participants can still edit and vote after marking ready until the board actuall
 
 ### Quorum
 
-The board can move to Reviewing when a readiness quorum is reached.
+During Forming, the header shows how many people are online, how many are ready,
+and how many must be ready to start review. For example, if four people are
+online and two are ready, the group needs three ready participants in total.
 
-Quorum is based on the number of currently connected participants and is designed to represent a clear majority without requiring unanimity.
+The board updates these counts when people join, leave, or change their readiness.
+It shows **Start Review** when enough people are ready and hides it if the count
+falls below the threshold. The board doesn't show names.
 
-When quorum is reached:
-
-- A button to move to Reviewing becomes visible
-- Any participant may trigger the transition
-
-To limit automatic state change if clients accidentally disconnect at the same time, changing state is an explicit action.
-
-The system shows readiness as a simple count, such as **5 of 8 people are ready**.
-
-No names are displayed.
+Any participant can select **Start Review** and confirm, even if they haven't
+selected **I'm ready**. Review never starts automatically.
 
 ### Transition Behavior
 

@@ -105,6 +105,75 @@ test('shows the same visible vote total for a reviewed board and its clone', asy
   await expect(page.locator('.board-card-meta')).toHaveText(['2 cards · 3 votes', '2 cards · 3 votes']);
 });
 
+test('updates review readiness as people join and leave and lets an unready participant start', async ({ browser, page }) => {
+  const boardId = uniqueBoardId('ready');
+  const presence = page.locator('#participant-count');
+  const start = page.getByRole('button', { name: 'Start Review' });
+  const first = await browser.newPage();
+  const second = await browser.newPage();
+  const late = await browser.newPage();
+
+  try {
+    await openBoard(page, boardId);
+    await expect(presence).toHaveText('1 online · 0 ready Review requires 1');
+    await openBoard(first, boardId);
+    await first.getByRole('button', { name: /I'm ready/ }).click();
+    await expect(presence).toHaveText('2 online · 1 ready Review requires 2');
+    await expect(start).toBeHidden();
+
+    await openBoard(second, boardId);
+    await second.getByRole('button', { name: /I'm ready/ }).click();
+    await expect(presence).toHaveText('3 online · 2 ready Review requires 2');
+    await expect(page.getByRole('heading', { name: 'Anyone can start the review' })).toBeVisible();
+    await expect(start).toBeVisible();
+
+    await second.getByRole('button', { name: /I'm ready/ }).click();
+    await expect(presence).toHaveText('3 online · 1 ready Review requires 2');
+    await expect(start).toBeHidden();
+    await second.getByRole('button', { name: /I'm ready/ }).click();
+    await expect(start).toBeVisible();
+
+    await openBoard(late, boardId);
+    await expect(presence).toHaveText('4 online · 2 ready Review requires 3');
+    await expect(start).toBeHidden();
+    await late.evaluate(() => window._connection.disconnect());
+    await expect(late.locator('#participant-count')).toBeHidden();
+    await expect(presence).toHaveText('3 online · 2 ready Review requires 2');
+
+    await expect(page.locator('#ready-btn')).toHaveAttribute('aria-pressed', 'false');
+    page.once('dialog', dialog => dialog.accept());
+    await start.click();
+    await expect(first.locator('#phase-chip')).toBeVisible();
+    await expect(page.locator('#ready-count')).toBeHidden();
+    await expect(start).toBeHidden();
+  } finally {
+    await Promise.all([first.close(), second.close(), late.close()]);
+  }
+});
+
+test('keeps review progress and controls within 320px at capacity', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.routeWebSocket('**/ws', socket => {
+    socket.onMessage(raw => {
+      const message = JSON.parse(raw);
+      if (message.type === 'hello') {
+        socket.send(JSON.stringify({ type: 'welcome', participantCount: 20, readyCount: 19 }));
+      } else if (message.type === 'setReady') {
+        socket.send(JSON.stringify({ type: 'participantsUpdate', participantCount: 20, readyCount: 20 }));
+      }
+    });
+  });
+  await openBoard(page);
+  await page.getByRole('button', { name: /I'm ready/ }).click();
+  await expect(page.locator('#participant-count')).toHaveText('20 online · 20 ready Review requires 12');
+  await expect(page.getByRole('button', { name: 'Start Review' })).toBeVisible();
+  for (const selector of ['.header-actions', '.quorum-banner']) {
+    const bounds = await page.locator(selector).boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+  }
+});
+
 test('reaches quorum, freezes review, and exports ordered markdown', async ({ browser }) => {
   const boardId = uniqueBoardId('review');
   const ownerContext = await browser.newContext();
