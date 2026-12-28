@@ -29,7 +29,7 @@ future copy or interaction change must be reviewed separately.
 | Add a Went Well or Delta card | The trimmed text appears in the selected column and persists across reload. | Connected peers receive the same card. |
 | Press Ctrl/Cmd+Enter | Add to Went Well. | Same as clicking the Went Well action. |
 | Press Ctrl/Cmd+Shift+Enter | Add to Delta. | Same as clicking the Delta action. |
-| Edit an owned card | Save text and optionally move columns with a higher revision. Escape, Cancel, or the overlay abandons the edit. | Peers converge on the edit. |
+| Edit an owned card | Tab and Shift+Tab cycle through enabled editor controls. Save text and optionally move columns with a higher revision. Escape from any editor control, Cancel, or the overlay abandons the edit. Saving or canceling returns focus to the card. | Peers converge on the edit. |
 | Delete an owned card and confirm | Hide its tombstoned card and remove its active votes. | Peers converge on the deletion. |
 | View another participant's card | Do not show edit or delete actions. | Ownership remains tied to the persistent client identity. |
 | Vote on another participant's card | Toggle one vote for the local identity. | Count and vote state converge for peers. |
@@ -45,9 +45,11 @@ Unsaved composer text triggers a confirmation when returning to the board list.
   are not resurrected by stale state.
 - A transient disconnect retries with bounded exponential backoff. A permanent close
   exposes the reconnect action and hides readiness/presence controls.
-- Duplicate client identity and board-capacity rejection show friendly full-page errors.
-  The error stays visible during retries. A successful retry restores the connection
-  indicator and returns keyboard focus to the board.
+- Duplicate client identity and board-capacity rejection move focus to the error
+  heading in the only visible main landmark. The error stays visible during retries.
+  The page announces retry progress and failure without moving focus away from
+  **Reconnect**. A successful retry restores the connection indicator and returns
+  focus to the board or the interrupted editor.
 - The supported participant limit is 20. A browser identity persists in local storage.
 - Storage parse failures do not load invalid board state. Storage write failures surface
   to the caller; the application must not report a successful save.
@@ -57,6 +59,7 @@ Unsaved composer text triggers a confirmation when returning to the board list.
 - Required readiness is all participants for groups of one or two, then 60% rounded up.
 - During forming, the header shows how many participants are ready, including zero,
   and how many must be ready. Both counts reflect the current group.
+- Readiness and connection states remain distinguishable without color or motion.
 - Reaching quorum shows a banner that explains anyone can start review.
   Dropping below quorum hides it, including when someone joins or leaves.
 - Starting review requires confirmation and is irreversible for the board.

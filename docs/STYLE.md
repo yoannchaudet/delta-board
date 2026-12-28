@@ -117,7 +117,8 @@ The mascots have:
 - Keep buttons at least `2.75rem` tall. Leave room for the focus outline.
 - Use an outlined star for available votes and a filled star on yellow for selected votes. Keep the vote count visible in both states.
 - Show **Edit** and **Delete** on the author's cards on touch devices, on hover, and when a control has keyboard focus.
-- Pair the connection dot with a text description for assistive technology.
+- Pair the connected dot with a text description for assistive technology. Show **Reconnecting** and **Disconnected** as static text.
+- Use an empty circle for not ready and a checkmark for ready. Keep the icons distinct in forced colors.
 
 ## Page Templates
 

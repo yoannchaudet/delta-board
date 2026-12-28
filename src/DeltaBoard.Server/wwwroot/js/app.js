@@ -91,6 +91,8 @@ function initBoard(boardId) {
     const voteStar = document.getElementById('vote-star').content;
 
     // Card input elements
+    const cardInput = document.querySelector('.card-input');
+    const editBackground = document.querySelectorAll('header, #board-page > :not(.card-input), footer');
     const cardInputText = document.getElementById('card-input-text');
     const addWellBtn = document.getElementById('add-well-btn');
     const addDeltaBtn = document.getElementById('add-delta-btn');
@@ -154,7 +156,10 @@ function initBoard(boardId) {
         onStateChange: (connState) => {
             updateConnectionStatus(statusEl, connState);
             if (connState === 'ready') {
-                hideErrorOverlay();
+                if (editingCard && !editOverlay.classList.contains('active')) {
+                    setEditorModal(true);
+                }
+                hideErrorOverlay(editingCard ? cardInputText : null);
                 // Reset ready state (server forgets on reconnect)
                 isReady = false;
                 readyBtn.classList.remove('active');
@@ -235,6 +240,7 @@ function initBoard(boardId) {
         onError: ({ code, message }) => {
             console.error('Connection error:', code, message);
             if (code) {
+                if (editingCard) setEditorModal(false);
                 showErrorOverlay(code, message);
             }
         }
@@ -243,10 +249,11 @@ function initBoard(boardId) {
     // Start connection
     connection.connect();
 
-    // Reconnect button
-    document.getElementById('reconnect-btn').addEventListener('click', () => {
-        connection.reconnect();
-    });
+    function reconnect() {
+        if (connection.getState() === 'closed') connection.reconnect();
+    }
+    document.getElementById('reconnect-btn').addEventListener('click', reconnect);
+    document.getElementById('retry-btn').addEventListener('click', reconnect);
 
     // Back to boards
     document.getElementById('back-to-boards').addEventListener('click', (e) => {
@@ -278,7 +285,7 @@ function initBoard(boardId) {
 
     function enterReviewPhase() {
         const activeElement = document.activeElement;
-        const shouldMoveFocus = document.querySelector('.card-input').contains(activeElement)
+        const shouldMoveFocus = cardInput.contains(activeElement)
             || quorumWrapper.contains(activeElement)
             || readyBtn === activeElement
             || Boolean(activeElement.closest?.('.card'));
@@ -291,7 +298,7 @@ function initBoard(boardId) {
         saveBoard(boardId, state);
 
         // Hide forming-phase UI
-        document.querySelector('.card-input').style.display = 'none';
+        cardInput.style.display = 'none';
         quorumWrapper.classList.remove('visible');
         readyBtn.style.display = 'none';
 
@@ -416,8 +423,29 @@ function initBoard(boardId) {
             : `Card added to ${column === 'well' ? 'What Went Well' : 'Delta'}.`);
     }
 
+    function setEditorModal(active) {
+        for (const element of editBackground) {
+            element.inert = active;
+        }
+        editOverlay.classList.toggle('active', active);
+        if (active) {
+            cardInput.setAttribute('role', 'dialog');
+            cardInput.setAttribute('aria-modal', 'true');
+            cardInput.setAttribute('aria-labelledby', cardInputBarLabel.id);
+            cardInput.tabIndex = -1;
+        } else {
+            cardInput.removeAttribute('role');
+            cardInput.removeAttribute('aria-modal');
+            cardInput.removeAttribute('aria-labelledby');
+            cardInput.removeAttribute('tabindex');
+        }
+    }
+
     function clearEditingState(restoreFocus = true) {
         const cardIdToRestore = editingOriginCardId;
+        if (editingCard) {
+            setEditorModal(false);
+        }
         editingCard = null;
         editingOriginCardId = null;
         cardInputText.value = '';
@@ -425,7 +453,6 @@ function initBoard(boardId) {
         cardInputBar.classList.remove('editing-well', 'editing-delta');
         cardInputBarLabel.textContent = 'Add card';
         cardInputCancel.style.display = 'none';
-        editOverlay.classList.remove('active');
         wellBtnLabel.textContent = 'Went well';
         deltaBtnLabel.textContent = 'Delta';
         updateAddButtonStates();
@@ -446,13 +473,20 @@ function initBoard(boardId) {
     addWellBtn.addEventListener('click', () => submitCard('well'));
     addDeltaBtn.addEventListener('click', () => submitCard('delta'));
 
-    // Keyboard shortcuts: Ctrl+Enter for Well, Ctrl+Shift+Enter for Delta, Escape to cancel
-    cardInputText.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
+    cardInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (editingCard || e.target === cardInputText)) {
             e.preventDefault();
             clearEditingState();
-            return;
+        } else if (editingCard && e.key === 'Tab') {
+            e.preventDefault();
+            const controls = [...cardInput.querySelectorAll('button:enabled, textarea:enabled')];
+            if (e.shiftKey) controls.reverse();
+            controls[(controls.indexOf(e.target) + 1) % controls.length].focus();
         }
+    });
+
+    // Keyboard shortcuts: Ctrl+Enter for Well, Ctrl+Shift+Enter for Delta
+    cardInputText.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             if (e.shiftKey) {
@@ -667,8 +701,7 @@ function initBoard(boardId) {
         // Update button states
         updateAddButtonStates();
 
-        // Show overlay
-        editOverlay.classList.add('active');
+        setEditorModal(true);
 
         // Focus and select all text
         cardInputText.focus();
@@ -803,16 +836,25 @@ function updateConnectionStatus(el, state) {
     };
 
     const statusText = tooltips[state] || 'Unknown';
-    const accessibleStatus = document.createElement('span');
-    accessibleStatus.className = 'visually-hidden';
-    accessibleStatus.textContent = `Connection status: ${statusText}`;
-    el.replaceChildren(accessibleStatus);
+    const label = el.querySelector('.connection-state');
+    label.classList.toggle('visually-hidden', state === 'ready');
+    if (label.textContent !== statusText) label.textContent = statusText;
     el.className = classes[state] || 'status-indicator';
     el.title = statusText;
 
-    // Show reconnect button only when permanently disconnected
+    // Keep the error-page retry button focused while the connection is pending.
+    const showingError = document.getElementById('error-overlay').style.display !== 'none';
     const reconnectBtn = document.getElementById('reconnect-btn');
-    reconnectBtn.style.display = state === 'closed' ? '' : 'none';
+    reconnectBtn.style.display = state === 'closed' && !showingError ? '' : 'none';
+    if (showingError) {
+        const retryStatus = document.getElementById('retry-status');
+        document.getElementById('retry-btn').setAttribute('aria-disabled', String(state !== 'closed'));
+        if (state === 'connecting') {
+            retryStatus.textContent = 'Reconnecting...';
+        } else if (state === 'closed' && retryStatus.textContent) {
+            retryStatus.textContent = 'Could not reconnect. Try again later.';
+        }
+    }
 
     // Hide presence, ready button, and quorum banner when disconnected
     if (state === 'closed') {
@@ -830,34 +872,39 @@ function updateConnectionStatus(el, state) {
  */
 function showErrorOverlay(code, message) {
     const overlay = document.getElementById('error-overlay');
-    const boardPage = document.getElementById('board-page');
+    const heading = document.getElementById('error-heading');
     const messageEl = document.getElementById('error-message');
 
-    if (!overlay || overlay.style.display !== 'none') return;
+    if (code === 'DUPLICATE_CLIENT') {
+        heading.textContent = 'Board already open';
+        messageEl.textContent = 'Close the other tab with this board, then select Reconnect.';
+    } else if (code === 'BOARD_FULL') {
+        heading.textContent = 'Board full';
+        messageEl.textContent = 'Wait for someone to leave, then select Reconnect.';
+    } else {
+        heading.textContent = 'Could not open this board';
+        messageEl.textContent = message;
+    }
 
-    const friendlyMessages = {
-        DUPLICATE_CLIENT: 'This board is already open in another tab.',
-        BOARD_FULL: 'This board is full.'
-    };
-
-    messageEl.textContent = friendlyMessages[code] || message;
-    boardPage.style.display = 'none';
+    if (overlay.style.display !== 'none') return;
+    document.getElementById('board-page').style.display = 'none';
     document.getElementById('reconnect-btn').style.display = 'none';
     document.getElementById('connection-status').style.display = 'none';
     overlay.style.display = '';
+    heading.focus();
 }
 
-function hideErrorOverlay() {
+function hideErrorOverlay(editor) {
     const overlay = document.getElementById('error-overlay');
     if (overlay.style.display === 'none') return;
 
     overlay.style.display = 'none';
-    document.getElementById('error-message').textContent = '';
+    document.getElementById('retry-status').textContent = '';
     document.getElementById('connection-status').style.display = '';
     const boardPage = document.getElementById('board-page');
     boardPage.style.display = 'grid';
     boardPage.tabIndex = -1;
-    boardPage.focus();
+    (editor || boardPage).focus();
 }
 
 // Initialize when DOM is ready
