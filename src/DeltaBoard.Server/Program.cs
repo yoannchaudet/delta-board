@@ -34,22 +34,33 @@ static void RunApp(string[] args)
     app.UseSerilogRequestLogging();
     // WS
     app.UseWebSockets();
-    // Serve static files from wwwroot
-    app.UseStaticFiles();
-
     var version = Assembly.GetExecutingAssembly()
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown version";
+    // Relative module imports inherit the versioned path, unlike a query string.
+    var assetPath = $"/assets/{version}";
+    app.UseStaticFiles(assetPath);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+    });
+
     var indexHtml = File.ReadAllText(Path.Combine(app.Environment.WebRootPath, "index.html"))
+        .Replace("{{ASSETS}}", assetPath)
         .Replace("{{FOOTER}}", RenderFooter(app.Configuration, version));
     var swJs = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "sw.js"))
+        .Replace("{{ASSETS}}", assetPath)
         .Replace("{{VERSION}}", version);
 
-    // Landing page
-    app.MapGet("/", context =>
+    Task ServeIndex(HttpContext context)
     {
         context.Response.ContentType = "text/html";
+        context.Response.Headers.CacheControl = "no-cache";
         return context.Response.WriteAsync(indexHtml);
-    });
+    }
+
+    app.MapGet("/", ServeIndex);
+    app.MapGet("/index.html", ServeIndex);
+    app.MapGet("/board/{boardId}", ServeIndex);
 
     // Service worker (version-stamped, must not be cached by browser)
     app.MapGet("/sw.js", context =>
@@ -75,13 +86,6 @@ static void RunApp(string[] args)
 
         using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
         await hub.HandleConnection(boardId, webSocket, cts.Token);
-    });
-
-    // Board route (index is handled by default files)
-    app.MapGet("/board/{boardId}", context =>
-    {
-        context.Response.ContentType = "text/html";
-        return context.Response.WriteAsync(indexHtml);
     });
 
     // Health check

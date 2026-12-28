@@ -78,6 +78,7 @@ public class IntegrationTests : IClassFixture<WebApplicationFactory<Program>>
 
         var content = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain("{{VERSION}}", content);
+        Assert.DoesNotContain("{{ASSETS}}", content);
         Assert.Contains("deltaboard-v", content);
     }
 
@@ -112,8 +113,9 @@ public class IntegrationTests : IClassFixture<WebApplicationFactory<Program>>
 
     [Theory]
     [InlineData("/")]
+    [InlineData("/index.html")]
     [InlineData("/board/test-board-123")]
-    public async Task HtmlRoutes_DoNotContainVersionPlaceholder(string path)
+    public async Task HtmlRoutes_RevalidateAndUseTheWorkersVersionedAssets(string path)
     {
         // Arrange
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -125,7 +127,17 @@ public class IntegrationTests : IClassFixture<WebApplicationFactory<Program>>
         var response = await client.GetAsync(path);
 
         // Assert
+        Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
         var content = await response.Content.ReadAsStringAsync();
+        var worker = await client.GetStringAsync("/sw.js");
+        var version = Regex.Match(worker, @"const CACHE_VERSION = '([^']+)';").Groups[1].Value;
+        Assert.NotEmpty(version);
+        foreach (var asset in new[] { "css/shared.css", "css/styles.css", "js/app.js" })
+        {
+            var url = $"/assets/{version}/{asset}";
+            Assert.Contains($"\"{url}\"", content);
+            Assert.Contains($"'{url}'", worker);
+        }
         Assert.DoesNotContain("{{FOOTER}}", content);
         Assert.Contains("class=\"app-version\"", content);
         Assert.DoesNotContain("class=\"revision\"", content);
