@@ -15,7 +15,7 @@ function applyTheme(preference) {
 function updateThemeColor(resolved) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.content = resolved === 'dark' ? '#1a1a1e' : '#fed443';
+    meta.content = resolved === 'dark' ? '#211e1c' : '#fed443';
   }
 }
 
@@ -24,8 +24,7 @@ function updateToggleButton(preference) {
   if (!btn) return;
 
   const labels = { auto: 'Auto', light: 'Light', dark: 'Dark' };
-  const icons = { auto: '\u25D1', light: '\u2600\uFE0E', dark: '\u263E\uFE0E' };
-  btn.textContent = icons[preference];
+  btn.dataset.preference = preference;
   btn.setAttribute('aria-label', `Theme: ${labels[preference]}`);
   btn.title = `Theme: ${labels[preference]}`;
 }

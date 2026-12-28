@@ -18,7 +18,7 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
         if (dark) {
           var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.content = '#1a1a1e';
+          if (m) m.content = '#211e1c';
         }
       })();
     </script>
@@ -28,44 +28,64 @@
 <body>
     <header>
         <div class="header-brand">
-            <img src="/images/mark.svg" alt="Delta Board" class="header-logo">
+            <img src="/images/mark.svg" alt="" class="header-logo">
             <div class="header-title">
                 <nav id="board-breadcrumb" class="breadcrumb" style="display: none;">
                     <a id="back-to-boards" href="/" class="breadcrumb-link">Boards</a>
                     <span class="breadcrumb-sep">/</span>
-                    <h1 id="board-title" class="breadcrumb-current">Delta Board</h1>
+                    <h1 id="board-title" class="breadcrumb-current highlighted">Delta Board</h1>
                     <span id="phase-chip" class="phase-chip" style="display: none;">Reviewing</span>
                 </nav>
                 <h1 id="landing-title" class="landing-title">Delta Board</h1>
-                <p id="header-tagline" class="header-tagline">Lightweight team retros</p>
             </div>
             <span id="offline-chip" class="phase-chip offline-chip" style="display: none;">Offline</span>
         </div>
         <div class="header-actions">
+            <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
             <span id="participant-count" class="participant-count" role="status" aria-atomic="true" style="display: none;">
-                <span id="participant-number" class="participant-number"></span> online
+                <strong><span id="participant-number" class="participant-number"></span> online</strong>
                 <span id="ready-count" class="ready-count" hidden>
-                    &middot; <span class="ready-number"></span> ready
-                    <span class="review-threshold">Review requires <span id="review-needed"></span></span>
+                    <span class="presence-separator">&middot;</span> <span class="ready-number"></span> ready
+                    &middot; <span id="review-needed"></span> needed<span class="visually-hidden"> for review</span>
                 </span>
             </span>
-            <span id="connection-status" class="status-indicator" role="status" aria-live="polite"></span>
             <button id="reconnect-btn" class="btn-reconnect" style="display: none;">Reconnect</button>
-            <button id="download-btn" class="btn-export" style="display: none;">&#x2B07;&#xFE0E; Export Markdown</button>
-            <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;"><span class="btn-ready-check">&#x2714;</span> I'm ready</button>
-            <button id="theme-toggle" class="btn-theme-toggle" aria-label="Theme: Auto" title="Theme: Auto">&#x25D1;</button>
+            <button id="download-btn" class="btn-export" style="display: none;">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                Export Markdown
+            </button>
+            <button id="ready-btn" class="btn-ready" aria-pressed="false" style="display: none;">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>
+                I'm ready
+            </button>
         </div>
+        <button id="theme-toggle" class="btn-theme-toggle" aria-label="Theme: Auto" title="Theme: Auto" data-preference="auto">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <g class="auto"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></g>
+                <g class="light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></g>
+                <g class="dark"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></g>
+            </svg>
+        </button>
     </header>
 
     <main id="landing-page" class="landing" style="display: none;">
         <section class="landing-hero">
-            <h2>Simple retrospectives for teams</h2>
-            <p>Create a board, share the link, and start collaborating in real-time.</p>
-            <button id="create-board-btn" class="btn btn-primary">Create New Board</button>
+            <div class="mascot" aria-hidden="true">
+                <svg class="icon trail" viewBox="0 0 95 80"><path d="M3 79Q3 43 39 40C72 37 52 8 35 22S48 60 88 34"/></svg>
+                <img src="/images/happy-delta.svg" alt="" width="136" height="138">
+                <svg class="icon rays" viewBox="0 0 40 40"><path d="M4 15 9 2m2 20L26 8m-8 21 17-3"/></svg>
+            </div>
+            <h2>A team retro in <span class="highlighted">two columns.</span></h2>
+            <p id="header-tagline">Share a link so everyone can add cards and vote on what to keep or change.</p>
+            <button id="create-board-btn" class="btn btn-primary">
+                Create a board
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+            </button>
+            <small>No account needed.</small>
         </section>
 
         <section id="boards-section" class="boards-section" style="display: none;">
-            <h2>Your Boards</h2>
+            <h2>Your boards</h2>
             <div id="boards-list" class="boards-list"></div>
         </section>
     </main>
@@ -86,7 +106,7 @@
         <div id="quorum-banner-wrapper" class="quorum-banner-wrapper">
             <section class="quorum-banner">
                 <div class="quorum-banner-text">
-                    <h3>Anyone can start the review</h3>
+                    <h2>Anyone can start the review</h2>
                     <p>Starting review locks cards and votes.</p>
                 </div>
                 <button id="start-review-btn" class="btn btn-start-review">Start Review</button>
@@ -98,35 +118,51 @@
                 <label id="card-input-bar-label" for="card-input-text">Add card</label>
                 <button id="card-input-cancel" class="card-input-cancel" style="display: none;">Cancel</button>
             </div>
-            <textarea id="card-input-text" class="card-input-textarea" placeholder="Type your thought..." rows="2"></textarea>
+            <div class="writing-area">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zm10-10 4 4"/></svg>
+                <textarea id="card-input-text" class="card-input-textarea" aria-labelledby="card-input-bar-label" placeholder="Add a thought&hellip;" rows="1"></textarea>
+            </div>
             <div class="card-input-buttons">
-                <button id="add-well-btn" class="btn btn-add-well" data-column="well">
-                    <span id="well-btn-label">Add to Went Well</span>
-                    <span class="shortcut-hint">Ctrl+Enter</span>
+                <button id="add-well-btn" class="btn btn-add-well" data-column="well" title="Ctrl/&#8984; + Enter" aria-keyshortcuts="Control+Enter Meta+Enter">
+                    <span class="add-prefix"><span class="visually-hidden">Add to</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+                    <span id="well-btn-label">Went well</span>
                 </button>
-                <button id="add-delta-btn" class="btn btn-add-delta" data-column="delta">
-                    <span id="delta-btn-label">Add to Delta</span>
-                    <span class="shortcut-hint">Ctrl+Shift+Enter</span>
+                <button id="add-delta-btn" class="btn btn-add-delta" data-column="delta" title="Ctrl/&#8984; + Shift + Enter" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter">
+                    <span class="add-prefix"><span class="visually-hidden">Add to</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+                    <span id="delta-btn-label">Delta</span>
                 </button>
             </div>
         </section>
 
         <section class="column" data-column="well">
             <div class="column-header">
-                <h2>What Went Well</h2>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 40 40">
+                    <path class="illustration" d="M10 11C20 1 36 10 33 23S12 38 7 26Q3 17 10 11Z"/>
+                    <path class="ink" d="M15 16v2m9-3v2m-9 6q5 6 10-1"/>
+                    <path d="M5 8 2 5m10 0-1-3m-7 13-3-.4M33 8l3-3m-1 25 3 2"/>
+                </svg>
+                <h2>What went well</h2>
             </div>
             <div class="cards" id="well-cards"></div>
         </section>
 
         <section class="column" data-column="delta">
             <div class="column-header">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 40 40">
+                    <path class="illustration" d="M7 29 20 7q2-4 5 0l12 20q2 4-3 5L10 34q-5 0-3-5Z"/>
+                    <path class="ink" d="M26 32q5-8 10-5M16 25l7-10m-6 2 6-2 1 6"/>
+                    <path d="M2 24h4m-2-6h6m23-7 3-3M36 16l3-1"/>
+                </svg>
                 <h2>Delta</h2>
-                <p class="column-subtitle">What Could Be Better</p>
+                <p class="column-subtitle">What could be better</p>
             </div>
             <div class="cards" id="delta-cards"></div>
         </section>
     </main>
 
+    <template id="vote-star">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2.3 3.05 6.14 6.79 1-4.92 4.78 1.16 6.77L12 17.8l-6.08 3.19 1.16-6.77-4.92-4.78 6.79-1Z"/></svg>
+    </template>
     <div id="app-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
     <footer>

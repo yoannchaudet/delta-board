@@ -11,17 +11,17 @@ import {
 
 test('creates and reopens a locally persisted board', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Simple retrospectives for teams' }))
+  await expect(page.getByRole('heading', { name: 'A team retro in two columns.' }))
     .toBeVisible();
 
-  await page.getByRole('button', { name: 'Create New Board' }).click();
+  await page.getByRole('button', { name: 'Create a board' }).click();
   await expect(page).toHaveURL(/\/board\/[a-z]+-[a-z]+-[a-z0-9]{4}$/);
   const boardUrl = page.url();
   await expect(page.locator('#connection-status'))
     .toHaveAttribute('title', 'Connected and syncing changes');
 
   await page.locator('#card-input-text').fill('A persistent thought');
-  await page.getByRole('button', { name: /Add to Went Well/ }).click();
+  await page.getByRole('button', { name: 'Add to Went well' }).click();
   await expect(cardWithText(page, 'A persistent thought')).toBeVisible();
 
   await page.reload();
@@ -115,30 +115,30 @@ test('updates review readiness as people join and leave and lets an unready part
 
   try {
     await openBoard(page, boardId);
-    await expect(presence).toHaveText('1 online · 0 ready Review requires 1');
+    await expect(presence).toHaveText('1 online · 0 ready · 1 needed for review');
     await openBoard(first, boardId);
     await first.getByRole('button', { name: /I'm ready/ }).click();
-    await expect(presence).toHaveText('2 online · 1 ready Review requires 2');
+    await expect(presence).toHaveText('2 online · 1 ready · 2 needed for review');
     await expect(start).toBeHidden();
 
     await openBoard(second, boardId);
     await second.getByRole('button', { name: /I'm ready/ }).click();
-    await expect(presence).toHaveText('3 online · 2 ready Review requires 2');
+    await expect(presence).toHaveText('3 online · 2 ready · 2 needed for review');
     await expect(page.getByRole('heading', { name: 'Anyone can start the review' })).toBeVisible();
     await expect(start).toBeVisible();
 
     await second.getByRole('button', { name: /I'm ready/ }).click();
-    await expect(presence).toHaveText('3 online · 1 ready Review requires 2');
+    await expect(presence).toHaveText('3 online · 1 ready · 2 needed for review');
     await expect(start).toBeHidden();
     await second.getByRole('button', { name: /I'm ready/ }).click();
     await expect(start).toBeVisible();
 
     await openBoard(late, boardId);
-    await expect(presence).toHaveText('4 online · 2 ready Review requires 3');
+    await expect(presence).toHaveText('4 online · 2 ready · 3 needed for review');
     await expect(start).toBeHidden();
     await late.evaluate(() => window._connection.disconnect());
     await expect(late.locator('#participant-count')).toBeHidden();
-    await expect(presence).toHaveText('3 online · 2 ready Review requires 2');
+    await expect(presence).toHaveText('3 online · 2 ready · 2 needed for review');
 
     await expect(page.locator('#ready-btn')).toHaveAttribute('aria-pressed', 'false');
     page.once('dialog', dialog => dialog.accept());
@@ -165,7 +165,7 @@ test('keeps review progress and controls within 320px at capacity', async ({ pag
   });
   await openBoard(page);
   await page.getByRole('button', { name: /I'm ready/ }).click();
-  await expect(page.locator('#participant-count')).toHaveText('20 online · 20 ready Review requires 12');
+  await expect(page.locator('#participant-count')).toHaveText('20 online · 20 ready · 12 needed for review');
   await expect(page.getByRole('button', { name: 'Start Review' })).toBeVisible();
   for (const selector of ['.header-actions', '.quorum-banner']) {
     const bounds = await page.locator(selector).boundingBox();
@@ -202,7 +202,7 @@ test('reaches quorum, freezes review, and exports ordered markdown', async ({ br
     await expect(peerCards).toHaveText(['Shared context', 'Clear goals']);
 
     await owner.locator('#card-input-text').fill('Ready to export');
-    await owner.getByRole('button', { name: /Add to Went Well/ }).click();
+    await owner.getByRole('button', { name: 'Add to Went well' }).click();
     await cardWithText(peer, 'Ready to export').getByTitle('Vote').click();
     await expect(cardWithText(owner, 'Ready to export').locator('.card-votes')).toHaveText('1');
 
@@ -285,7 +285,7 @@ test('reconnects and converges locally created offline work', async ({ browser }
     await expect(owner.getByRole('button', { name: 'Reconnect' })).toBeVisible();
 
     await owner.locator('#card-input-text').fill('Created while disconnected');
-    await owner.getByRole('button', { name: /Add to Went Well/ }).click();
+    await owner.getByRole('button', { name: 'Add to Went well' }).click();
     await expect(cardWithText(owner, 'Created while disconnected')).toBeVisible();
     await expect(cardWithText(peer, 'Created while disconnected')).toHaveCount(0);
 

@@ -4,7 +4,7 @@
   "description": "Lightweight team retros",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fef8f5",
+  "background_color": "#fffbf2",
   "theme_color": "#fed443",
   "icons": [
     {

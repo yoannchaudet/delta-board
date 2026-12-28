@@ -11,7 +11,7 @@ test('loads the cached app shell while offline', async ({ browserName, context, 
 
   try {
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Simple retrospectives for teams' }))
+    await expect(page.getByRole('heading', { name: 'A team retro in two columns.' }))
       .toBeVisible();
     await expect(page.locator('#offline-chip')).toBeVisible();
   } finally {

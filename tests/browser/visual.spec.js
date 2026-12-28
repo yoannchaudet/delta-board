@@ -49,6 +49,9 @@ for (const theme of ['light', 'dark']) {
       theme
     });
     await openBoard(page, boardId);
+    await page.locator('#well-cards').getByTitle('Vote').click();
+    await expect(page.locator('#well-cards .card-votes')).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(0, 0);
 
     await expect(page).toHaveScreenshot(`board-populated-${theme}.png`, {
       animations: 'disabled',
