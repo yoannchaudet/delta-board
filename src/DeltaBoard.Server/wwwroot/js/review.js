@@ -5,6 +5,15 @@ export function quorumNeeded(participantCount) {
     return Math.ceil(0.6 * participantCount);
 }
 
+export function getReviewCards(state, column) {
+    return getVisibleCards(state, column).sort((a, b) => {
+        const voteDifference = getVoteCount(state, b.id) - getVoteCount(state, a.id);
+        if (voteDifference !== 0) return voteDifference;
+        if (a.id === b.id) return 0;
+        return a.id < b.id ? -1 : 1;
+    });
+}
+
 function formatCardMarkdown(state, card) {
     const votes = getVoteCount(state, card.id);
     const voteLabel = votes === 1 ? '1 vote' : `${votes} votes`;
@@ -15,10 +24,8 @@ function formatCardMarkdown(state, card) {
 }
 
 export function generateMarkdown(boardId, state) {
-    const wellCards = getVisibleCards(state, 'well')
-        .sort((a, b) => getVoteCount(state, b.id) - getVoteCount(state, a.id));
-    const deltaCards = getVisibleCards(state, 'delta')
-        .sort((a, b) => getVoteCount(state, b.id) - getVoteCount(state, a.id));
+    const wellCards = getReviewCards(state, 'well');
+    const deltaCards = getReviewCards(state, 'delta');
 
     let markdown = `# ${boardId}\n\n`;
 
