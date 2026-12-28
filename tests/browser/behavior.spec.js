@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { createVote } from '../../src/DeltaBoard.Server/wwwroot/js/types.js';
 import {
-  BOARD_ID,
   cardWithText,
   openBoard,
+  populatedBoard,
   seedClient,
   uniqueBoardId,
   waitForParticipants
@@ -67,10 +68,41 @@ test('synchronizes cards, ownership, edits, votes, and deletion', async ({ brows
     if (!isMobile) await editedCard.hover();
     await editedCard.getByRole('button', { name: 'Delete' }).click();
     await expect(cardWithText(peer, 'Shared success, clarified')).toHaveCount(0);
+    await peer.goto('/');
+    await expect(peer.locator('.board-card-meta')).toHaveText('0 cards · 0 votes');
   } finally {
     await ownerContext.close();
     await peerContext.close();
   }
+});
+
+test('shows the same visible vote total for a reviewed board and its clone', async ({ page }) => {
+  const boardId = uniqueBoardId('clone');
+  const board = {
+    ...populatedBoard,
+    phase: 'reviewing',
+    cards: [
+      ...populatedBoard.cards,
+      { ...populatedBoard.cards[0], id: 'deleted', text: 'Removed', rev: 2, isDeleted: true }
+    ],
+    votes: [
+      ...populatedBoard.votes,
+      createVote('card-delta', 'client-owner'),
+      createVote('card-delta', 'client-other'),
+      createVote('deleted', 'client-peer')
+    ]
+  };
+  await seedClient(page.context(), { boardId, board });
+  await openBoard(page, boardId);
+  await expect(page.locator('.card-votes')).toHaveText(['1', '2']);
+
+  await page.goto('/');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: `Clone board ${boardId}` }).click();
+  await expect(page).toHaveURL(/\/board\//);
+
+  await page.goto('/');
+  await expect(page.locator('.board-card-meta')).toHaveText(['2 cards · 3 votes', '2 cards · 3 votes']);
 });
 
 test('reaches quorum, freezes review, and exports ordered markdown', async ({ browser }) => {

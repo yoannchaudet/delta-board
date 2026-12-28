@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createVote } from '../../src/DeltaBoard.Server/wwwroot/js/types.js';
 import {
     getAllBoards,
     deleteBoard,
@@ -87,6 +88,29 @@ describe('storage', () => {
 
             const boards = getAllBoards();
             expect(boards[0].cardCount).toBe(3);
+        });
+
+        it('counts only active votes on visible cards without changing activity or stored state', () => {
+            const state = {
+                version: 1,
+                phase: 'reviewing',
+                cards: [
+                    { id: 'visible', column: 'well', createdAt: 1000 },
+                    { id: 'deleted', column: 'delta', createdAt: 3000, isDeleted: true }
+                ],
+                votes: [
+                    createVote('visible', 'peer'),
+                    { ...createVote('visible', 'other'), rev: 2, isDeleted: true },
+                    createVote('deleted', 'peer'),
+                    createVote('missing', 'peer')
+                ]
+            };
+            saveBoard('saved', state);
+
+            expect(getAllBoards()).toEqual([
+                { id: 'saved', cardCount: 1, voteCount: 1, phase: 'reviewing', lastModified: 3000 }
+            ]);
+            expect(loadBoard('saved')).toEqual(state);
         });
 
         it('should handle empty cards array', () => {
